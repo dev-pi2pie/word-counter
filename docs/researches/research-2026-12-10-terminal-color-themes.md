@@ -1,7 +1,7 @@
 ---
 title: "Terminal color themes"
 created-date: 2026-12-10
-status: draft
+status: completed
 agent: codex
 ---
 

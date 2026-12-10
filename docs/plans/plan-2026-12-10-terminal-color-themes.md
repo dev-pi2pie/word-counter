@@ -1,7 +1,7 @@
 ---
 title: "Terminal color theme implementation"
 created-date: 2026-12-10
-status: active
+status: completed
 agent: codex
 ---
 
@@ -34,15 +34,13 @@ Give `word-counter` one shared terminal color policy for counting, `inspect`, `d
 
 ## Phase 3 — Refresh Examples and Documentation
 
-- [ ] Add the same `color.theme = "dark"` setting to the [TOML](../../examples/wc-config/wc-intl-seg.config.toml), [JSONC](../../examples/wc-config/wc-intl-seg.config.jsonc), and [JSON](../../examples/wc-config/wc-intl-seg.config.json) examples.
-- [ ] Validate each example separately through actual CLI config discovery and parsing. Use a fresh working directory and isolated user config location for each run, with one format present per scope so file priority cannot hide a broken example. Assert that the file was loaded and its effective theme is `dark`. Test temporary variants that select `light` and set `enabled = false`, and verify that suppression holds with `FORCE_COLOR`.
-- [ ] Update the [config guide](../guides/config-usage-guide.md), [schema](../schemas/default-config.md), [README](../../README.md), [Doctor guide](../guides/doctor-usage-guide.md), and the applicable release note. Review the docs against the implemented flags, merge rules, and verified examples.
+- [x] Add the same `color.theme = "dark"` setting to the [TOML](../../examples/wc-config/wc-intl-seg.config.toml), [JSONC](../../examples/wc-config/wc-intl-seg.config.jsonc), and [JSON](../../examples/wc-config/wc-intl-seg.config.json) examples.
+- [x] Validate each example separately through actual CLI config discovery and parsing. Use a fresh working directory and isolated user config location for each run, with one format present per scope so file priority cannot hide a broken example. Assert that the file was loaded and its effective theme is `dark`. Test temporary variants that select `light` and set `enabled = false`, and verify that suppression holds with `FORCE_COLOR`.
+- [x] Update the [config guide](../guides/config-usage-guide.md), [schema](../schemas/default-config.md), [README](../../README.md), and [Doctor guide](../guides/doctor-usage-guide.md). Record [wording for the next curated stable note](jobs/2026-12-10-terminal-color-themes.md#release-note-entry). Review the docs against the implemented flags, merge rules, and verified examples.
 
 ## Unified Implementation Job Record
 
-When implementation starts, set this plan to `active` and create one `in-progress` job record at `docs/plans/jobs/YYYY-MM-DD-terminal-color-themes.md` using the implementation start date in UTC. Link the job from this plan and link back to this plan from the job. Use that record for all phases.
-
-[Terminal color themes job record](jobs/2026-12-10-terminal-color-themes.md)
+The [terminal color themes job record](jobs/2026-12-10-terminal-color-themes.md) was opened at implementation start and covers all three phases.
 
 - Capture the starting commit and current CLI behavior, then record actual file-level edits, design decisions, and any changes in scope.
 - Write Git SHAs in short form. Use `git rev-parse --short` for individual commits and abbreviate both endpoints of reviewed ranges, for example `9a414c8..a1b2c3d`.

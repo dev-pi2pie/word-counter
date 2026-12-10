@@ -1,7 +1,7 @@
 ---
 title: "Implement terminal color themes"
 created-date: 2026-12-10
-status: in-progress
+status: completed
 agent: codex
 ---
 
@@ -46,8 +46,14 @@ Refreshed the README, config guide and schema, and Doctor guide. Updated all thr
 
 The full suite initially identified that the default-example assertions needed the new `color` section. After updating the expected defaults in `test/example-config-files.test.ts`, type checks, lint, formatting, the 12 focused tests, and the full 417-test suite passed.
 
+On Node.js 24.24.0, `npm pack --dry-run --ignore-scripts` verified the canary package version and the inclusion of the README, CLI, declarations, and WASM binary.
+
 ### Release-note entry
 
 Choose a terminal theme with `--color-theme=dark|light` or save a preference in config. Dark is the default. Use `--no-color` or `color.enabled = false` for plain text.
 
 The [release-notes policy](../../../RELEASE_NOTES_POLICY.md) uses generated notes for prereleases. The feature commit `92cbbba` supplies the change for that range. This entry is ready for the next applicable curated stable note.
+
+### Review
+
+Reviewed `b3e3ab0..957dcd8`. The example tests and documentation review found no material issues. The plan's three phases are complete.
