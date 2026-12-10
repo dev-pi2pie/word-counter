@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createCliHarness } from "./support/cli-harness";
+import { resolveWordCounterConfig } from "../src/cli/config/resolve";
 
 const { makeTempFixture } = createCliHarness();
 const bin = fileURLToPath(new URL("../src/bin.ts", import.meta.url));
@@ -26,6 +27,7 @@ async function fixture() {
   delete env.NO_COLOR;
   const configName = "wc-intl-seg.config.json";
   return {
+    loadConfig: () => resolveWordCounterConfig({ cwd, env }),
     run(args: string[], overrides: NodeJS.ProcessEnv = {}) {
       const result = spawnSync(process.execPath, [bin, ...args], {
         cwd,
@@ -175,4 +177,33 @@ describe("CLI color settings", () => {
     expect(rawBatch.stdout).not.toContain(ansi);
     expect(rawBatch.stdout.trim()).toMatch(/^\d+$/);
   });
+
+  for (const format of ["toml", "jsonc", "json"] as const) {
+    test(`loads the ${format.toUpperCase()} example and applies color overrides`, async () => {
+      const { loadConfig, run, writeProjectConfig } = await fixture();
+      const source = new URL(`../examples/wc-config/wc-intl-seg.config.${format}`, import.meta.url);
+      const example = await readFile(source, "utf8");
+      const themePrefix = format === "toml" ? "theme = " : '"theme": ';
+      const dark = `${themePrefix}"dark"`;
+      const light = `${themePrefix}"light"`;
+      const plain =
+        format === "toml" ? `${light}\nenabled = false` : `${light},\n    "enabled": false`;
+
+      await writeProjectConfig(example, format);
+      const resolved = await loadConfig();
+      expect(resolved.files.map((file) => file.format)).toEqual([format]);
+      expect(resolved.config.color).toEqual({ theme: "dark" });
+      expect(run(["--version"]).stdout).toContain(darkAccent);
+
+      await writeProjectConfig(example.replace(dark, light), format);
+      expect(run(["--version"]).stdout).toContain(lightAccent);
+
+      await writeProjectConfig(example.replace(dark, plain), format);
+      expect((await loadConfig()).config.color).toEqual({ theme: "light", enabled: false });
+      const disabled = run(["--version"]);
+      expect(disabled.status).toBe(0);
+      expect(disabled.stdout).toContain("word-counter ver.");
+      expect(disabled.stdout).not.toContain(ansi);
+    });
+  }
 });

@@ -28,9 +28,9 @@ Give `word-counter` one shared terminal color policy for counting, `inspect`, `d
 
 ## Phase 2 — Apply Shared Styles and Verify Output
 
-- [ ] Use shared styles for the version label, count output, batch diagnostics, `inspect`, and `doctor`. Keep ordinary values in the terminal foreground and use status colors for check outcomes and diagnostics.
-- [ ] Verify the built CLI on true-color and limited-color terminals. Check both themes, plain output under each suppression control with `FORCE_COLOR`, and stdout and stderr redirection independently. Verify that raw and JSON payloads remain free of ANSI styling.
-- [ ] Run the existing type checks, lint, formatting, build, package-content verification, and Bun test suite. Record the commands and results in the job record.
+- [x] Use shared styles for the version label, count output, batch diagnostics, `inspect`, and `doctor`. Keep ordinary values in the terminal foreground and use status colors for check outcomes and diagnostics.
+- [x] Verify the built CLI on true-color and limited-color terminals. Check both themes, plain output under each suppression control with `FORCE_COLOR`, and stdout and stderr redirection independently. Verify that raw and JSON payloads remain free of ANSI styling.
+- [x] Run the existing type checks, lint, formatting, build, package-content verification, and Bun test suite. Record the commands and results in the job record.
 
 ## Phase 3 — Refresh Examples and Documentation
 

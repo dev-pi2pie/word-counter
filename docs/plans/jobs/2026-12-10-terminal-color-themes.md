@@ -32,3 +32,22 @@ The built CLI on Node.js 22.24.0 returned status 0 for `--version` with cyan ANS
 
 - The count action passes stdout styles to section totals and batch headings and stderr styles to warnings and skip reports. Non-word details use the terminal foreground. Raw count output is emitted as strings so the Bun runtime's numeric console styling cannot add ANSI escapes.
 - On Node.js 22.24.0, frozen install, the WASM-inclusive build, package-content verification, type checks, lint, formatting, and all 414 Bun tests passed. The built CLI passed a Python `pty`/`subprocess` check using `TERM=xterm-256color` and a `COLORTERM=truecolor` profile, and split stdout/stderr PTYs. The checks asserted standard cyan, the light RGB palette and foreground fallback, color suppression with forced color, clean JSON and raw payloads, and malformed-config behavior. The PTY checks inspected bytes. The split-stream baseline was also reproduced from `4254e8e` in an isolated build.
+- Reviewed `5cc617a..b3e3ab0`. The code and test reviews cleared the shared style migration and verified stream coverage with no material findings.
+
+## Phase 3 — Examples and documentation
+
+Refreshed the README, config guide and schema, and Doctor guide. Updated all three default examples. `bun test test/command-color.test.ts test/example-config-files.test.ts` exercises each file separately through config discovery, parsing, and the CLI. A built CLI check on Node.js 22.24.0 also verified the dark example and light and disabled variants under `FORCE_COLOR=3`.
+
+| Format | Example selected | Effective settings verified |
+| --- | --- | --- |
+| TOML | `examples/wc-config/wc-intl-seg.config.toml` | `dark`, temporary `light`, temporary `enabled = false` |
+| JSONC | `examples/wc-config/wc-intl-seg.config.jsonc` | `dark`, temporary `light`, temporary `enabled = false` |
+| JSON | `examples/wc-config/wc-intl-seg.config.json` | `dark`, temporary `light`, temporary `enabled = false` |
+
+The full suite initially identified that the default-example assertions needed the new `color` section. After updating the expected defaults in `test/example-config-files.test.ts`, type checks, lint, formatting, the 12 focused tests, and the full 417-test suite passed.
+
+### Release-note entry
+
+Choose a terminal theme with `--color-theme=dark|light` or save a preference in config. Dark is the default. Use `--no-color` or `color.enabled = false` for plain text.
+
+The [release-notes policy](../../../RELEASE_NOTES_POLICY.md) uses generated notes for prereleases. The feature commit `92cbbba` supplies the change for that range. This entry is ready for the next applicable curated stable note.

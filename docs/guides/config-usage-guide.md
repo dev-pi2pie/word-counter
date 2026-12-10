@@ -1,7 +1,7 @@
 ---
 title: "Config Usage Guide"
 created-date: 2026-03-26
-modified-date: 2026-03-26
+modified-date: 2026-12-10
 status: completed
 agent: Codex
 ---
@@ -91,6 +91,8 @@ Examples:
 
 | Key | Meaning |
 | --- | --- |
+| `color.theme` | Terminal theme, `dark` by default or `light` |
+| `color.enabled` | Set to `false` for plain terminal text |
 | `detector` | Root detector default for normal counting |
 | `inspect.detector` | Optional inspect-only override |
 | `contentGate.mode` | Root detector-policy mode for counting and inspect fallback |
@@ -109,6 +111,24 @@ Examples:
 | `logging.verbosity` | `compact` or `verbose` |
 
 For the schema contract and per-key semantics, see `docs/schemas/default-config.md`.
+
+## Terminal Colors
+
+To use the light theme across projects, add this to your user-level `wc-intl-seg.config.toml`:
+
+```toml
+[color]
+theme = "light"
+```
+
+Use the same section in a working-directory config to override the user setting for a project. The built-in default is `dark`. Both themes use your terminal's background. The light theme uses your terminal's foreground when true color is unavailable.
+
+Set `enabled = false` in `[color]` to save a preference for plain text. Use `--no-color` or a nonempty `NO_COLOR` to disable styling for an invocation, including when `FORCE_COLOR` is set. Counting, `inspect`, `doctor`, and `--version` use the same color settings.
+
+```bash
+word-counter --color-theme=dark --version
+word-counter inspect --no-color "Hello world"
+```
 
 ## Detector Defaults
 
