@@ -57,3 +57,9 @@ The [release-notes policy](../../../RELEASE_NOTES_POLICY.md) uses generated note
 ### Review
 
 Reviewed `b3e3ab0..957dcd8`. The example tests and documentation review found no material issues. The plan's three phases are complete.
+
+## Canary review follow-up
+
+- The terminal debug sink in `src/cli/debug/channel.ts` writes each `[debug]` line directly to stderr. This preserves the line prefix, JSON payload, and newline while avoiding Bun's `console.error` styling under `FORCE_COLOR`.
+- A CLI regression test reproduced the ANSI escapes with `--no-color --debug` and `FORCE_COLOR=3` before the fix and passed afterward. The rebuilt CLI emitted the same two plain stderr debug events on Bun and Node.js 22.24.0. The build, package-content verification, type checks, lint, formatting, and all 418 Bun tests passed.
+- Re-reviewed the full `origin/canary` comparison, `54f9fc4..5737005` plus the pending debug fix, test, and this record. No actionable findings remained.

@@ -123,7 +123,7 @@ function resolveReportPath(report: DebugReportOptions, now: Date, pid: number): 
 function createTerminalSink(): DebugSink {
   return {
     write(line) {
-      console.error(`[debug] ${line}`);
+      process.stderr.write(`[debug] ${line}\n`);
     },
     close: NOOP_CLOSE,
   };

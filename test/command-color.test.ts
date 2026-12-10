@@ -82,6 +82,14 @@ describe("CLI color settings", () => {
     expect(run(["--version"]).stdout).toContain(lightAccent);
   });
 
+  test("keeps Bun debug stderr plain with --no-color and forced color", async () => {
+    const { run } = await fixture();
+    const output = run(["--no-color", "--debug", "hello world"]);
+    expect(output.status).toBe(0);
+    expect(output.stderr).toContain("[debug] ");
+    expect(output.stderr).not.toContain(ansi);
+  });
+
   test("accepts options before and after subcommands and preserves literal arguments", async () => {
     const { run } = await fixture();
     for (const args of [
