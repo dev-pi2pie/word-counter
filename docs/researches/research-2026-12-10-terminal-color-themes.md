@@ -71,3 +71,7 @@ Honor valid config on all four command paths. If config loading fails, `--versio
 Verify the built-in default, flag and config precedence, invalid theme values, and plain output with `--no-color`, `NO_COLOR`, and `color.enabled = false`, including with forced color. Exercise the built CLI across counting, `inspect`, `doctor`, and `--version`, and test stdout and stderr redirection independently. Check malformed config with and without explicit color flags and verify Doctor's JSON payload and exit status.
 
 Validate each refreshed example independently with the CLI's config discovery and parser. Put one example at a time in a clean working directory with an isolated user config location so same-directory file priority cannot mask a format-specific error. Verify that each file loads and resolves the same color settings. In temporary copies of each format, also verify that `theme = "light"` selects the light theme and `enabled = false` suppresses styling.
+
+## Related Plans
+
+- [Terminal color theme implementation](../plans/plan-2026-12-10-terminal-color-themes.md)
