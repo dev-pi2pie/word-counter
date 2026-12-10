@@ -11,12 +11,12 @@ Confirm whether `docs/plans/plan-2026-03-24-release-workflow-consolidation.md` s
 
 ## Findings
 
-- Tag `v0.1.5-canary.2` points to merge commit `fde1039` on 2026-03-24.
+- Tag `v0.1.5-canary.2` points to the original merge commit `fde1039` on 2026-03-24. The corresponding merge in the rewritten history is `230d166`.
 - That merge already included the consolidation and follow-up workflow changes:
-  - `dd0274e` added Rust caching and package-content verification.
-  - `37084fe` consolidated publish workflows into `release.yml` and removed the duplicated publish workflow files.
-  - `04e05ca` fixed CI type-check behavior for Bun tests.
-  - `5052a8c` reduced CI triggering to pull requests only.
+  - `8283d0b` added Rust caching and package-content verification.
+  - `544d28c` consolidated publish workflows into `release.yml` and removed the duplicated publish workflow files.
+  - `c78d852` fixed CI type-check behavior for Bun tests.
+  - `dcddcc9` reduced CI triggering to pull requests only.
 - The current workflow set contains only `.github/workflows/ci.yml` and `.github/workflows/release.yml`.
 - `.github/workflows/release.yml` still supports `workflow_dispatch` inputs for `tag` and `shallow_since`, verifies package contents in `prepare`, uploads `release-package-${tag}`, and has both publish jobs consume that artifact.
 - `scripts/verify-package-contents.mjs` explicitly requires:

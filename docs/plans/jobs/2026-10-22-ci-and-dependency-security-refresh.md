@@ -11,7 +11,7 @@ agent: Codex
 
 ## Phase 1 — CI and Release Flow
 
-- Started from `4f4afb4`. The first workflow checkpoint is `2e5420d`.
+- Started from `fd267a8`. The first workflow checkpoint is `95adade`.
 - Set build jobs to Node.js `22.23.4` and publish jobs to `24.22.1`. Pinned Bun `1.4.3`, Rust `1.98.1`, `wasm-pack` `0.15.0`, and Actions to resolved commit revisions.
 - Added lint to pull-request CI. Kept its existing path filter after checking that no required checks or repository rulesets are configured. Root configuration-only PRs may still skip CI.
 - Added type check, lint, and tests to release preparation before artifact upload. Existing publish commands and registry permissions remain in place. CI now declares `contents: read`.
