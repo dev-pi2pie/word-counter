@@ -1,6 +1,9 @@
 {
   // Default-reference config example for word-counter.
   "detector": "regex",
+  "color": {
+    "theme": "dark"
+  },
   "contentGate": {
     "mode": "default"
   },

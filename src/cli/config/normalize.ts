@@ -3,6 +3,7 @@ import type { TotalOfPart } from "../total-of";
 import type { PathMode } from "../types";
 import { ConfigValidationError } from "./errors";
 import {
+  COLOR_THEME_VALUES,
   CONFIG_CONTENT_GATE_MODE_VALUES,
   CONFIG_DETECTOR_VALUES,
   CONFIG_LOG_LEVEL_VALUES,
@@ -372,7 +373,17 @@ export function normalizeWordCounterConfig(value: unknown, sourceLabel: string):
 
   rejectUnknownKeys(
     root,
-    ["detector", "contentGate", "inspect", "path", "progress", "output", "reporting", "logging"],
+    [
+      "color",
+      "detector",
+      "contentGate",
+      "inspect",
+      "path",
+      "progress",
+      "output",
+      "reporting",
+      "logging",
+    ],
     sourceLabel,
     [],
   );
@@ -389,6 +400,18 @@ export function normalizeWordCounterConfig(value: unknown, sourceLabel: string):
   const logging = normalizeLoggingConfig(root.logging, sourceLabel);
 
   const normalized: WordCounterConfig = {};
+  const color = ensureObject(root.color, sourceLabel, ["color"]);
+  if (color) {
+    rejectUnknownKeys(color, ["theme", "enabled"], sourceLabel, ["color"]);
+    const theme = parseEnum(color.theme, COLOR_THEME_VALUES, sourceLabel, ["color", "theme"]);
+    const enabled = parseBoolean(color.enabled, sourceLabel, ["color", "enabled"]);
+    if (theme !== undefined || enabled !== undefined) {
+      normalized.color = {
+        ...(theme === undefined ? {} : { theme }),
+        ...(enabled === undefined ? {} : { enabled }),
+      };
+    }
+  }
   if (detector !== undefined) {
     normalized.detector = detector;
   }

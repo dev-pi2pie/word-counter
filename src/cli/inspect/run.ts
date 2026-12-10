@@ -1,5 +1,6 @@
 import { applyConfigToInspectInvocation, resolveWordCounterConfig } from "../config";
-import pc from "picocolors";
+import { resolveColorSettings } from "../color/options";
+import { createCliStyles, type CliStyles } from "../color/styles";
 import { runInspectBatch } from "./batch";
 import { printInspectHelp } from "./help";
 import { loadInspectBatchInputs, loadSingleInspectInput, selectInspectText } from "./input";
@@ -11,10 +12,10 @@ export function isExplicitInspectInvocation(argv: string[]): boolean {
   return argv[2] === "inspect";
 }
 
-function emitConfigNotes(notes: string[]): void {
+function emitConfigNotes(notes: string[], styles: CliStyles): void {
   for (const note of notes) {
     const warningLine = note.startsWith("Warning:") ? note : `Warning: ${note}`;
-    console.error(pc.yellow(warningLine));
+    process.stderr.write(`${styles.warning(warningLine)}\n`);
   }
 }
 
@@ -33,12 +34,10 @@ function shouldEmitEngineContentGateInfo(validated: {
   return validated.sources.contentGate || validated.contentGateMode !== "default";
 }
 
-function emitEngineContentGateInfo(): void {
-  console.error(
-    pc.cyan(
-      "Info: `--content-gate` does not affect `inspect --view engine`; engine view shows raw detector output. Use `--view pipeline` to inspect eligibility and content-gate restrictions.",
-    ),
-  );
+function emitEngineContentGateInfo(styles: CliStyles): void {
+  const message =
+    "Info: `--content-gate` does not affect `inspect --view engine`; engine view shows raw detector output. Use `--view pipeline` to inspect eligibility and content-gate restrictions.";
+  process.stderr.write(`${styles.accent(message)}\n`);
 }
 
 export async function executeInspectCommand({
@@ -47,7 +46,7 @@ export async function executeInspectCommand({
 }: ExecuteInspectCommandOptions): Promise<void> {
   const parsed = validateInspectInvocation(argv);
   if (!parsed.ok) {
-    console.error(pc.red(`error: ${parsed.message}`));
+    process.stderr.write(`error: ${parsed.message}\n`);
     process.exitCode = 1;
     return;
   }
@@ -58,6 +57,12 @@ export async function executeInspectCommand({
     return;
   }
 
+  const env = runtime?.env ?? process.env;
+  let styles = createCliStyles(
+    resolveColorSettings(undefined, parsed.color, env),
+    process.stderr,
+    env,
+  );
   let validated = parsed;
 
   try {
@@ -65,23 +70,28 @@ export async function executeInspectCommand({
       env: runtime?.env,
       cwd: runtime?.cwd,
     });
+    styles = createCliStyles(
+      resolveColorSettings(resolvedConfig.config.color, parsed.color, env),
+      process.stderr,
+      env,
+    );
     validated = applyConfigToInspectInvocation(validated, resolvedConfig.config);
-    emitConfigNotes(resolvedConfig.notes);
+    emitConfigNotes(resolvedConfig.notes, styles);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error(pc.red(`error: ${message}`));
+    process.stderr.write(`${styles.error(`error: ${message}`)}\n`);
     process.exitCode = 1;
     return;
   }
 
   if (validated.view === "engine" && validated.detector === "regex") {
-    console.error(pc.red("error: `--view engine` requires `--detector wasm`."));
+    process.stderr.write(`${styles.error("error: `--view engine` requires `--detector wasm`.")}\n`);
     process.exitCode = 1;
     return;
   }
 
   if (shouldEmitEngineContentGateInfo(validated)) {
-    emitEngineContentGateInfo();
+    emitEngineContentGateInfo(styles);
   }
 
   try {
@@ -127,7 +137,7 @@ export async function executeInspectCommand({
     await runInspectBatch(validated, loaded);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error(pc.red(`error: ${message}`));
+    process.stderr.write(`${styles.error(`error: ${message}`)}\n`);
     process.exitCode = 1;
   }
 }

@@ -18,6 +18,8 @@ const INSPECT_HELP_LINES = [
   "  --regex <pattern>  regex filter for directory-expanded paths",
   "  -p, --path <path>  inspect text from file or directory inputs",
   "  -h, --help         display help for command",
+  "  --color-theme <theme>  terminal color theme (dark or light)",
+  "  --no-color            disable terminal text styling",
 ];
 
 export function printInspectHelp(): void {

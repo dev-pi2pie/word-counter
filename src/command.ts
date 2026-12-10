@@ -1,4 +1,9 @@
-import { Command } from "commander";
+import { Command, Option } from "commander";
+import { moveLeadingColorOptionsAfterSubcommand, resolveColorSettings } from "./cli/color/options";
+import { createCliStyles, type CliStyles } from "./cli/color/styles";
+import { resolveDisplayConfig } from "./cli/config/resolve";
+import { COLOR_THEME_VALUES } from "./cli/config/schema";
+import type { ColorTheme } from "./cli/config/types";
 import {
   applyConfigToCountOptions,
   deriveCountCliSources,
@@ -24,12 +29,11 @@ import { executeSingleCount } from "./cli/runtime/single";
 import type { CliActionOptions, RunCliOptions } from "./cli/runtime/types";
 import type { WordCounterMode } from "./wc";
 import { normalizeMode } from "./wc/mode";
-import pc from "picocolors";
 
-function emitConfigNotes(notes: string[]): void {
+function emitConfigNotes(notes: string[], styles: CliStyles): void {
   for (const note of notes) {
     const warningLine = note.startsWith("Warning:") ? note : `Warning: ${note}`;
-    console.error(pc.yellow(warningLine));
+    process.stderr.write(`${styles.warning(warningLine)}\n`);
   }
 }
 
@@ -37,16 +41,19 @@ export async function runCli(
   argv: string[] = process.argv,
   runtime: RunCliOptions = {},
 ): Promise<void> {
-  if (isExplicitDoctorInvocation(argv)) {
+  const commandArgv = moveLeadingColorOptionsAfterSubcommand(argv);
+  const env = runtime.env ?? process.env;
+  if (isExplicitDoctorInvocation(commandArgv)) {
     await executeDoctorCommand({
-      argv,
+      argv: commandArgv,
       runtime: runtime.doctor,
+      config: { env, cwd: runtime.cwd },
     });
     return;
   }
 
-  if (isExplicitInspectInvocation(argv)) {
-    await executeInspectCommand({ argv, runtime });
+  if (isExplicitInspectInvocation(commandArgv)) {
+    await executeInspectCommand({ argv: commandArgv, runtime });
     return;
   }
 
@@ -62,7 +69,11 @@ export async function runCli(
   program
     .name("word-counter")
     .description("Locale-aware word counting powered by Intl.Segmenter.")
-    .version(getFormattedVersionLabel(), "-v, --version", "output the version number")
+    .option("-v, --version", "output the version number")
+    .addOption(
+      new Option("--color-theme <theme>", "terminal color theme").choices(COLOR_THEME_VALUES),
+    )
+    .option("--no-color", "disable terminal text styling")
     .addHelpText(
       "after",
       "\nCommands:\n  inspect [options] [text...]  inspect detector behavior without count output\n  doctor [options]             report runtime diagnostics for this host",
@@ -71,13 +82,30 @@ export async function runCli(
   configureProgramOptions(program, parseMode);
 
   program.action(
-    async (textTokens: string[], rawOptions: CliActionOptions & { progress: boolean }) => {
+    async (
+      textTokens: string[],
+      rawOptions: CliActionOptions & {
+        progress: boolean;
+        color: boolean;
+        colorTheme?: ColorTheme;
+        version?: boolean;
+      },
+    ) => {
+      const colorOptions = { theme: rawOptions.colorTheme, noColor: rawOptions.color === false };
+      if (rawOptions.version) {
+        const { color } = await resolveDisplayConfig({ env, cwd: runtime.cwd });
+        const settings = resolveColorSettings(color, colorOptions, env);
+        console.log(getFormattedVersionLabel(createCliStyles(settings, process.stdout, env)));
+        return;
+      }
+      let colorSettings = resolveColorSettings(undefined, colorOptions, env);
+      let styles = createCliStyles(colorSettings, process.stderr, env);
       if (rawOptions.printJobsLimit) {
         try {
           validateStandalonePrintJobsLimitUsage(argv);
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
-          program.error(pc.red(message));
+          program.error(styles.error(message));
           return;
         }
 
@@ -96,17 +124,19 @@ export async function runCli(
           env: runtime.env,
           cwd: runtime.cwd,
         });
+        colorSettings = resolveColorSettings(resolvedConfig.config.color, colorOptions, env);
+        styles = createCliStyles(colorSettings, process.stderr, env);
         options = applyConfigToCountOptions(
           options,
           resolvedConfig.config,
           deriveCountCliSources(program),
         );
         if (!options.quietWarnings) {
-          emitConfigNotes(resolvedConfig.notes);
+          emitConfigNotes(resolvedConfig.notes, styles);
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        program.error(pc.red(message));
+        program.error(styles.error(message));
         return;
       }
 
@@ -115,22 +145,22 @@ export async function runCli(
       const debugReportEnabled = options.debugReport !== undefined && options.debugReport !== false;
 
       if (options.verbose && !debugEnabled) {
-        program.error(pc.red("`--verbose` requires `--debug`."));
+        program.error(styles.error("`--verbose` requires `--debug`."));
         return;
       }
 
       if (options.detectorEvidence && !debugEnabled) {
-        program.error(pc.red("`--detector-evidence` requires `--debug`."));
+        program.error(styles.error("`--detector-evidence` requires `--debug`."));
         return;
       }
 
       if (options.detectorEvidence && options.detector !== "wasm") {
-        program.error(pc.red("`--detector-evidence` requires `--detector wasm`."));
+        program.error(styles.error("`--detector-evidence` requires `--detector wasm`."));
         return;
       }
 
       if (debugReportEnabled && !debugEnabled) {
-        program.error(pc.red("`--debug-report` requires `--debug`."));
+        program.error(styles.error("`--debug-report` requires `--debug`."));
         return;
       }
 
@@ -138,7 +168,7 @@ export async function runCli(
 
       if (teeEnabled && !debugReportEnabled) {
         program.error(
-          pc.red("`--debug-report-tee` (alias: `--debug-tee`) requires `--debug-report`."),
+          styles.error("`--debug-report-tee` (alias: `--debug-tee`) requires `--debug-report`."),
         );
         return;
       }
@@ -147,7 +177,7 @@ export async function runCli(
         validateSingleRegexOptionUsage(argv);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        program.error(pc.red(message));
+        program.error(styles.error(message));
         return;
       }
 
@@ -168,12 +198,13 @@ export async function runCli(
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        program.error(pc.red(`Failed to initialize debug diagnostics: ${message}`));
+        program.error(styles.error(`Failed to initialize debug diagnostics: ${message}`));
         return;
       }
 
       try {
         const resolved = resolveCountRunOptions(options);
+        const stdoutStyles = createCliStyles(colorSettings, process.stdout, env);
         if (hasPathInput(options.path)) {
           await executeBatchCount({
             argv,
@@ -182,6 +213,8 @@ export async function runCli(
             resolved,
             debug,
             teeEnabled,
+            stdoutStyles,
+            stderrStyles: styles,
           });
           return;
         }
@@ -191,19 +224,20 @@ export async function runCli(
           options,
           resolved,
           debug,
+          styles: stdoutStyles,
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (message === "No input provided. Pass text, pipe stdin, or use --path.") {
-          program.error(pc.red(message));
+          program.error(styles.error(message));
           return;
         }
         if (message === "No readable text-like inputs were found from --path.") {
-          program.error(pc.red(message));
+          program.error(styles.error(message));
           return;
         }
         if (message === WASM_DETECTOR_RUNTIME_UNAVAILABLE_MESSAGE) {
-          console.error(pc.red(message));
+          process.stderr.write(`${styles.error(message)}\n`);
           process.exitCode = 1;
           return;
         }

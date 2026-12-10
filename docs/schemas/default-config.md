@@ -1,7 +1,7 @@
 ---
 title: "Default Config Schema"
 created-date: 2026-02-13
-modified-date: 2026-03-26
+modified-date: 2026-12-10
 status: completed
 agent: Codex
 ---
@@ -62,6 +62,9 @@ Lower-priority sibling config files at the same scope are ignored.
 ```toml
 detector = "regex"
 
+[color]
+theme = "dark"
+
 [contentGate]
 mode = "default"
 
@@ -91,6 +94,8 @@ verbosity = "compact"
 
 ## Key Semantics
 
+- `color.theme` accepts `dark` or `light`. The built-in default is `dark`. An explicit `--color-theme` overrides the setting for one invocation.
+- `color.enabled` accepts a boolean. Set it to `false` to suppress ANSI text styling on stdout and stderr. An omitted or `true` value allows the usual destination-stream and environment checks. `--no-color` and `NO_COLOR` suppress styling regardless of this setting. Suppression takes precedence over `FORCE_COLOR`.
 - `detector`
   - root detector default for normal counting flows
   - allowed values: `regex`, `wasm`
@@ -139,6 +144,8 @@ verbosity = "compact"
 
 ## CLI And Env Mapping
 
+- `--color-theme <dark|light>` selects the theme for this invocation.
+- `--no-color` or a nonempty `NO_COLOR` suppresses ANSI text styling for this invocation.
 - `-d, --detector <regex|wasm>` -> `detector`
 - `inspect -d, --detector <regex|wasm>` -> `inspect.detector` for that invocation only
 - `--content-gate <default|strict|loose|off>` -> `contentGate.mode`

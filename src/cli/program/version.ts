@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
-import pc from "picocolors";
+import type { CliStyles } from "../color/styles";
 import { EMBEDDED_PACKAGE_VERSION } from "./version-embedded";
 
 function* candidateSearchRoots(): Generator<string> {
@@ -86,8 +86,8 @@ export function resolvePackageVersion(options: ResolvePackageVersionOptions = {}
   return "0.0.0";
 }
 
-export function getFormattedVersionLabel(): string {
+export function getFormattedVersionLabel(styles: CliStyles): string {
   const version = resolvePackageVersion();
 
-  return pc.bold(pc.italic(` word-counter ${pc.blue(`ver.${version}`)} `));
+  return styles.emphasis(styles.italic(` word-counter ${styles.accent(`ver.${version}`)} `));
 }

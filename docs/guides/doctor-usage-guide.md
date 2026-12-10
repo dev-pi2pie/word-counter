@@ -1,7 +1,7 @@
 ---
 title: "Doctor Usage Guide"
 created-date: 2026-03-14
-modified-date: 2026-03-27
+modified-date: 2026-12-10
 status: completed
 agent: Codex
 ---
@@ -16,9 +16,13 @@ Explain what `word-counter doctor` reports, how to read each key/value in text m
 
 ```bash
 word-counter doctor
+word-counter doctor --color-theme=light
+word-counter doctor --no-color
 word-counter doctor --format json
 word-counter doctor --format json --pretty
 ```
+
+Doctor uses the [CLI color settings](config-usage-guide.md#terminal-colors). If config cannot be loaded, Doctor emits one plain warning on stderr and still runs diagnostics. The report stays on stdout, including in JSON mode, and its diagnostic result determines the exit code.
 
 ## Status Values
 

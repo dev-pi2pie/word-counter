@@ -32,6 +32,7 @@ describe("example config files", () => {
 
       const loaded = await loadConfigFile(targetPath, formatFromPath(examplePath));
       expect(loaded.config).toEqual({
+        color: { theme: "dark" },
         detector: "regex",
         contentGate: {
           mode: "default",
