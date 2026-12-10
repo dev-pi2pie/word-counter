@@ -14,10 +14,11 @@ Refreshed development dependencies in [package.json](../../../package.json) and 
 | `@types/node` | `26.6.6` | `26.6.11` |
 | `oxlint` | `1.95.0` | `1.97.0` |
 | `oxfmt` | `0.78.0` | `0.82.0` |
+| `tsdown` | `0.23.7` | `0.23.9` |
 
-Kept `tsdown` at `0.23.7`. Versions `0.23.8` and `0.23.9` move the public root declarations to `index.d.mts`. The manifest still points to `index2.d.mts`, so both candidates fail the [package import test](../../../test/package-types.test.ts).
+Gave shared declaration chunks a `-shared` suffix in [tsdown.config.ts](../../../tsdown.config.ts). Both root `types` fields now point to the public entry at `dist/esm/index.d.mts`.
 
-With Bun 1.4.5 and Node.js 22.24.0, frozen install, source and test type checks, lint, and formatting passed. `bun audit` found no vulnerabilities across 121 packages.
+With Bun 1.4.5 and Node.js 22.24.0, frozen install, source and test type checks, lint, and formatting passed. `bun audit` found no vulnerabilities across 115 packages.
 
 ## Cargo
 
@@ -32,4 +33,4 @@ With Rust 1.100.0, the locked WASM target check and `cargo test --locked` passed
 
 ## Package validation
 
-The full build, including WASM, package-content verification, and all 408 Bun tests passed with both lockfiles updated.
+The full WASM-inclusive build, package-content verification, and all 408 Bun tests passed. An installed tarball compiled root and detector imports with TypeScript 5.9.3, 6.0.3, and 7.0.2. Its CLI reported `0.2.1-canary.1` and counted two words in `Hello world`.
