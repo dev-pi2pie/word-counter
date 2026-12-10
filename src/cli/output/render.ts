@@ -4,7 +4,8 @@ import { showSingularOrPluralWord } from "../../utils";
 import type { NonWordCollection, WordCounterMode, WordCounterResult } from "../../wc";
 import { formatTotalOfParts, type TotalOfOverride } from "../total-of";
 import type { BatchSkip, BatchSummary } from "../types";
-import pc from "picocolors";
+import type { CliStyles } from "../color/styles";
+import { writeStderrLine } from "./stderr";
 
 type CountUnit = "word" | "character";
 
@@ -51,11 +52,9 @@ function renderNonWords(nonWords: NonWordCollection | undefined, verbose: boolea
       ? ` whitespace=${JSON.stringify(nonWords.whitespace)}`
       : "";
     console.log(
-      pc.yellow(
-        `Non-words: emoji=${JSON.stringify(nonWords.emoji)} symbols=${JSON.stringify(
-          nonWords.symbols,
-        )} punctuation=${JSON.stringify(nonWords.punctuation)}${whitespace}`,
-      ),
+      `Non-words: emoji=${JSON.stringify(nonWords.emoji)} symbols=${JSON.stringify(
+        nonWords.symbols,
+      )} punctuation=${JSON.stringify(nonWords.punctuation)}${whitespace}`,
     );
     return;
   }
@@ -63,9 +62,7 @@ function renderNonWords(nonWords: NonWordCollection | undefined, verbose: boolea
   const whitespaceCount = nonWords.counts.whitespace ?? 0;
   const whitespaceLabel = whitespaceCount > 0 ? `, whitespace ${whitespaceCount}` : "";
   console.log(
-    pc.yellow(
-      `Non-words: emoji ${nonWords.counts.emoji}, symbols ${nonWords.counts.symbols}, punctuation ${nonWords.counts.punctuation}${whitespaceLabel}`,
-    ),
+    `Non-words: emoji ${nonWords.counts.emoji}, symbols ${nonWords.counts.symbols}, punctuation ${nonWords.counts.punctuation}${whitespaceLabel}`,
   );
 }
 
@@ -174,6 +171,7 @@ function buildSectionLabel(
 }
 
 export function renderStandardSectionedResult(
+  styles: CliStyles,
   result: SectionedResult,
   labels: TotalLabels,
   totalOfOverride?: TotalOfOverride,
@@ -184,7 +182,11 @@ export function renderStandardSectionedResult(
   for (const item of result.items) {
     const label = buildSectionLabel(item.name, result.section, item.source, labels.section);
     const unit = getCountUnit(item.result.breakdown.mode);
-    console.log(pc.cyan(pc.bold(`${label}: ${showSingularOrPluralWord(item.result.total, unit)}`)));
+    console.log(
+      styles.accent(
+        styles.emphasis(`${label}: ${showSingularOrPluralWord(item.result.total, unit)}`),
+      ),
+    );
 
     if (item.result.breakdown.mode === "segments") {
       renderSegmentBreakdown(item.result.breakdown.items);
@@ -234,18 +236,19 @@ function toDisplayPath(inputPath: string): string {
   return inputPath;
 }
 
-export function reportSkipped(skipped: BatchSkip[]): void {
+export function reportSkipped(styles: CliStyles, skipped: BatchSkip[]): void {
   if (skipped.length === 0) {
     return;
   }
 
-  console.error(pc.yellow(`Skipped ${skipped.length} path(s):`));
+  writeStderrLine(styles.warning(`Skipped ${skipped.length} path(s):`));
   for (const item of skipped) {
-    console.error(pc.yellow(`- ${toDisplayPath(item.path)} (${item.reason})`));
+    writeStderrLine(styles.warning(`- ${toDisplayPath(item.path)} (${item.reason})`));
   }
 }
 
 export function renderPerFileStandard(
+  styles: CliStyles,
   summary: BatchSummary,
   labels: TotalLabels,
   resolveTotalOfOverride?: (
@@ -253,18 +256,24 @@ export function renderPerFileStandard(
   ) => TotalOfOverride | undefined,
 ): void {
   for (const file of summary.files) {
-    console.log(pc.bold(`[File] ${toDisplayPath(file.path)}`));
+    console.log(styles.emphasis(`[File] ${toDisplayPath(file.path)}`));
     if (isSectionedResult(file.result)) {
-      renderStandardSectionedResult(file.result, labels, resolveTotalOfOverride?.(file.result));
+      renderStandardSectionedResult(
+        styles,
+        file.result,
+        labels,
+        resolveTotalOfOverride?.(file.result),
+      );
       continue;
     }
 
     renderStandardResult(file.result, labels.overall, resolveTotalOfOverride?.(file.result));
   }
 
-  console.log(pc.bold(`[Merged] ${summary.files.length} file(s)`));
+  console.log(styles.emphasis(`[Merged] ${summary.files.length} file(s)`));
   if (isSectionedResult(summary.aggregate)) {
     renderStandardSectionedResult(
+      styles,
       summary.aggregate,
       labels,
       resolveTotalOfOverride?.(summary.aggregate),

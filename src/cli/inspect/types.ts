@@ -3,6 +3,7 @@ import type { DetectorInspectResult } from "../../detector";
 import type { DetectorContentGateMode } from "../../detector";
 import type { DetectorInspectView } from "../../detector/inspect-types";
 import type { BatchResolvedFile, BatchSkip, PathMode } from "../types";
+import type { ColorOptions } from "../color/options";
 
 export type InspectOutputFormat = "standard" | "json";
 export type InspectDetectorMode = "wasm" | "regex";
@@ -18,6 +19,7 @@ export type ExecuteInspectCommandOptions = {
 
 export type ParsedInspectInvocation = {
   ok: true;
+  color: ColorOptions;
   help?: false;
   detector: InspectDetectorMode;
   contentGateMode: DetectorContentGateMode;
@@ -51,6 +53,7 @@ export type InspectHelpInvocation = {
 export type InspectErrorInvocation = {
   ok: false;
   message: string;
+  color: ColorOptions;
 };
 
 export type ValidInspectInvocation =

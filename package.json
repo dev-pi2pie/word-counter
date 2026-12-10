@@ -1,6 +1,6 @@
 {
   "name": "@dev-pi2pie/word-counter",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "keywords": [
     "cli",
     "intl-segmenter",
@@ -28,10 +28,10 @@
   "type": "module",
   "main": "./dist/cjs/index.cjs",
   "module": "./dist/esm/index.mjs",
-  "types": "./dist/esm/index2.d.mts",
+  "types": "./dist/esm/index.d.mts",
   "exports": {
     ".": {
-      "types": "./dist/esm/index2.d.mts",
+      "types": "./dist/esm/index.d.mts",
       "import": "./dist/esm/index.mjs",
       "require": "./dist/cjs/index.cjs"
     },
@@ -61,11 +61,11 @@
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
-    "@types/node": "^26.6.6",
-    "oxfmt": "^0.78.0",
-    "oxlint": "^1.95.0",
+    "@types/node": "^26.6.11",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
     "picocolors": "^1.1.1",
-    "tsdown": "^0.23.7",
+    "tsdown": "^0.23.9",
     "typescript": "^7.0.2"
   },
   "peerDependencies": {

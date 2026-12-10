@@ -1,4 +1,8 @@
-import pc from "picocolors";
+import { readColorOption, resolveColorSettings, type ColorOptions } from "../color/options";
+import { createCliStyles } from "../color/styles";
+import { resolveDisplayConfig } from "../config/resolve";
+import type { DiscoverConfigOptions } from "../config/types";
+import { writeStderrLine } from "../output/stderr";
 import { createDoctorReport } from "./checks";
 import { renderDoctorReport } from "./render";
 import type { DoctorOutputFormat, DoctorRuntimeOverrides } from "./types";
@@ -6,6 +10,7 @@ import type { DoctorOutputFormat, DoctorRuntimeOverrides } from "./types";
 type ExecuteDoctorCommandOptions = {
   argv: string[];
   runtime?: DoctorRuntimeOverrides;
+  config?: DiscoverConfigOptions;
 };
 
 type ValidDoctorInvocation =
@@ -13,6 +18,7 @@ type ValidDoctorInvocation =
       ok: true;
       format: DoctorOutputFormat;
       pretty: boolean;
+      color: ColorOptions;
     }
   | {
       ok: true;
@@ -21,6 +27,7 @@ type ValidDoctorInvocation =
   | {
       ok: false;
       message: string;
+      color: ColorOptions;
     };
 
 const DOCTOR_HELP_LINES = [
@@ -31,6 +38,8 @@ const DOCTOR_HELP_LINES = [
   "Options:",
   "  --format <format>  doctor output format (json)",
   "  --pretty           pretty print doctor JSON output (default: false)",
+  "  --color-theme <theme>  terminal color theme (dark or light)",
+  "  --no-color            disable terminal text styling",
   "  -h, --help         display help for command",
 ];
 
@@ -50,33 +59,45 @@ function validateDoctorInvocation(argv: string[]): ValidDoctorInvocation {
   let expectsFormatValue = false;
   let format: DoctorOutputFormat = "standard";
   let pretty = false;
+  const color: ColorOptions = {};
+  let firstError: string | undefined;
+  const invalid = (message: string) => ({ ok: false as const, message, color });
+  const unsupportedFormat = "`doctor` only supports default text output or `--format json`.";
+  const missingFormat = "`--format` requires a value.";
 
-  for (const token of tokens) {
-    if (token === "-h" || token === "--help") {
-      return {
-        ok: true,
-        help: true,
-      };
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index]!;
+    if (!firstError && (token === "-h" || token === "--help")) {
+      return { ok: true, help: true };
     }
 
+    const colorOption = readColorOption(tokens, index);
     if (expectsFormatValue) {
-      const parsedFormat = parseDoctorFormat(token);
-      if (parsedFormat === null) {
-        return {
-          ok: false,
-          message: "`doctor` only supports default text output or `--format json`.",
-        };
-      }
-      format = parsedFormat;
       expectsFormatValue = false;
-      continue;
+      if (token !== "--" && !colorOption) {
+        const parsedFormat = parseDoctorFormat(token);
+        if (parsedFormat === null) {
+          firstError ??= unsupportedFormat;
+        } else {
+          format = parsedFormat;
+        }
+        continue;
+      }
+      firstError ??= missingFormat;
     }
 
     if (token === "--") {
-      return {
-        ok: false,
-        message: "`doctor` does not accept positional inputs.",
-      };
+      return invalid(firstError ?? "`doctor` does not accept positional inputs.");
+    }
+
+    if (colorOption) {
+      if ("error" in colorOption) {
+        firstError ??= colorOption.error;
+        continue;
+      }
+      Object.assign(color, colorOption.options);
+      index += colorOption.consumed - 1;
+      continue;
     }
 
     if (token === "--format") {
@@ -87,17 +108,13 @@ function validateDoctorInvocation(argv: string[]): ValidDoctorInvocation {
     if (token.startsWith("--format=")) {
       const rawValue = token.slice("--format=".length);
       if (rawValue.length === 0) {
-        return {
-          ok: false,
-          message: "`--format` requires a value.",
-        };
+        firstError ??= missingFormat;
+        continue;
       }
       const parsedFormat = parseDoctorFormat(rawValue);
       if (parsedFormat === null) {
-        return {
-          ok: false,
-          message: "`doctor` only supports default text output or `--format json`.",
-        };
+        firstError ??= unsupportedFormat;
+        continue;
       }
       format = parsedFormat;
       continue;
@@ -108,37 +125,28 @@ function validateDoctorInvocation(argv: string[]): ValidDoctorInvocation {
       continue;
     }
 
-    if (token.startsWith("-")) {
-      return {
-        ok: false,
-        message: `\`${token}\` is not supported by \`doctor\`.`,
-      };
-    }
+    firstError ??= token.startsWith("-")
+      ? `\`${token}\` is not supported by \`doctor\`.`
+      : "`doctor` does not accept positional inputs.";
+  }
 
-    return {
-      ok: false,
-      message: "`doctor` does not accept positional inputs.",
-    };
+  if (firstError) {
+    return invalid(firstError);
   }
 
   if (expectsFormatValue) {
-    return {
-      ok: false,
-      message: "`--format` requires a value.",
-    };
+    return invalid(missingFormat);
   }
 
   if (pretty && format !== "json") {
-    return {
-      ok: false,
-      message: "`--pretty` requires `--format json`.",
-    };
+    return invalid("`--pretty` requires `--format json`.");
   }
 
   return {
     ok: true,
     format,
     pretty,
+    color,
   };
 }
 
@@ -147,12 +155,19 @@ export function isExplicitDoctorInvocation(argv: string[]): boolean {
     return false;
   }
 
-  const trailingTokens = argv.slice(3);
-  if (trailingTokens.length === 0) {
-    return true;
+  let hasPositionalInput = false;
+  for (let index = 3; index < argv.length; index++) {
+    const color = readColorOption(argv, index);
+    if (color && "consumed" in color) {
+      index += color.consumed - 1;
+      continue;
+    }
+    if (argv[index]?.startsWith("-")) {
+      return true;
+    }
+    hasPositionalInput = true;
   }
-
-  return trailingTokens.some((token) => token === "--" || token.startsWith("-"));
+  return !hasPositionalInput;
 }
 
 function printDoctorHelp(): void {
@@ -164,10 +179,18 @@ function printDoctorHelp(): void {
 export async function executeDoctorCommand({
   argv,
   runtime,
+  config = {},
 }: ExecuteDoctorCommandOptions): Promise<void> {
   const validated = validateDoctorInvocation(argv);
   if (!validated.ok) {
-    console.error(pc.red(`error: ${validated.message}`));
+    const { color } = await resolveDisplayConfig(config);
+    const env = config.env ?? process.env;
+    const styles = createCliStyles(
+      resolveColorSettings(color, validated.color, env),
+      process.stderr,
+      env,
+    );
+    writeStderrLine(styles.error(`error: ${validated.message}`));
     process.exitCode = 1;
     return;
   }
@@ -178,10 +201,17 @@ export async function executeDoctorCommand({
     return;
   }
 
+  const { color, warning } = await resolveDisplayConfig(config);
+  if (warning) {
+    writeStderrLine(`Warning: ${warning}`);
+  }
+  const env = config.env ?? process.env;
+  const settings = resolveColorSettings(color, validated.color, env);
   const report = await createDoctorReport(runtime);
   renderDoctorReport(report, {
     format: validated.format,
     pretty: validated.pretty,
+    styles: createCliStyles(settings, process.stdout, env),
   });
   process.exitCode = report.status === "fail" ? 2 : 0;
 }

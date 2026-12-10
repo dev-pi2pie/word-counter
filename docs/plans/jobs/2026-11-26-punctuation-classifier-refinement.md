@@ -10,7 +10,7 @@ agent: codex
 
 ## Phase 1 — Reproduce the regression
 
-Starting revision `3a29bb7` · Bun 1.4.5 · ICU 78.1 · Unicode 17.0.
+Starting revision `b1d9dc6` · Bun 1.4.5 · ICU 78.1 · Unicode 17.0.
 
 ```sh
 bun -e 'import wordCounter from "./src/wc";
@@ -41,32 +41,32 @@ Both focused suites run with `bun test test/word-counter-core.test.ts test/word-
 
 `bun run type-check`, `bun run lint`, and `bun run format:check` passed.
 
-Test review of `3a29bb7..56193bb` reproduced both failures, verified all three checklist items, and found no coverage gaps in Phase 1.
+Test review of `b1d9dc6..db8c4df` reproduced both failures, verified all three checklist items, and found no coverage gaps in Phase 1.
 
 ## Phase 2 — Refine the classifier
 
 | Checkpoint | Verification | Result |
 | --- | --- | --- |
-| Baseline at `75d6140` | Focused suites from Phase 1 | 22 passed, 2 failed on `___` |
-| Classifier at `086f6ab` | Same suites after refining the punctuation check | 24 passed. `___` yields one punctuation entry, zero words, and zero word-only graphemes. |
+| Baseline at `af910e5` | Focused suites from Phase 1 | 22 passed, 2 failed on `___` |
+| Classifier at `5edeedc` | Same suites after refining the punctuation check | 24 passed. `___` yields one punctuation entry, zero words, and zero word-only graphemes. |
 | Public API regressions | Same suites with 15 added cases | 39 passed. The mixed example yields 3 words and 5 non-words. Exact entries passed for emoji, symbols, standalone and embedded punctuation, and the Han chunk. |
 | Static checks | `bun run type-check`, `bun run lint`, `bun run format:check` | All passed |
-| Review of `75d6140..7e9e9e6` | Classifier, public API tests, and all five checklist items | 39 focused tests passed on rerun. No material coverage gaps found. |
+| Review of `af910e5..9648798` | Classifier, public API tests, and all five checklist items | 39 focused tests passed on rerun. No material coverage gaps found. |
 
 ### Post-review follow-up
 
-The review at `3376fd0` identified missing coverage for `"!\uFF9E"`. Added the case to the public API test table from `4ba27fc` and ran `bun test test/word-counter-core.test.ts test/word-counter-char-modes.test.ts` in both configurations.
+The review at `6c23499` identified missing coverage for `"!\uFF9E"`. Added the case to the public API test table from `82624f0` and ran `bun test test/word-counter-core.test.ts test/word-counter-char-modes.test.ts` in both configurations.
 
 | Classifier | Focused suites | Result for `"!\uFF9E"` |
 | --- | --- | --- |
 | Current | 40 passed | One intact punctuation entry, zero words |
 | Temporary copy with the `!isWordLike` alternative removed | 39 passed, 1 failed | Only the new case failed. Expected `["!\uFF9E"]` in punctuation, received `[]`. |
 
-Review of `4ba27fc..316bfce` reproduced both results and found the coverage gap resolved.
+Review of `82624f0..c720bc7` reproduced both results and found the coverage gap resolved.
 
 ## Phase 3 — Validate public counting and Node.js behavior
 
-`bun run test:ci` built `f504924` and passed all 407 tests. Both Node runs used that build’s package export and `dist/esm/bin.mjs`. Each sweep passed every code point matching the runtime’s `/\p{P}/u` to `wordCounter` alone and doubled.
+`bun run test:ci` built `ab66fe4` and passed all 407 tests. Both Node runs used that build’s package export and `dist/esm/bin.mjs`. Each sweep passed every code point matching the runtime’s `/\p{P}/u` to `wordCounter` alone and doubled.
 
 | Node | ICU | Unicode | API | CLI | Punctuation code points | Standalone failures | Doubled failures |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: |
@@ -77,11 +77,11 @@ Review of `4ba27fc..316bfce` reproduced both results and found the coverage gap 
 - **CLI.** The mixed input matched the expected lists and totals. With `--total-of punctuation`, `___` in character mode selected 1 entry and the two-file batch selected 2. The WASM split fixture totaled 7 and matched the exact word and punctuation lists for each section in the [Phase 3 checklist](../plan-2026-11-26-punctuation-classifier-refinement.md#phase-3--validate-public-counting-and-nodejs-behavior).
 - **Package checks.** `bun run type-check`, `bun run lint`, `bun run format:check`, and `bun run verify:package-contents` passed.
 
-Review of `f504924..23fb441` reproduced the API, CLI, section, and punctuation sweep results on both builds. No material coverage gaps were found.
+Review of `ab66fe4..cdf4995` reproduced the API, CLI, section, and punctuation sweep results on both builds. No material coverage gaps were found.
 
 ## Phase 4 — Documentation validation and closeout
 
-`bun run test:ci` built `931c676` and passed all 408 tests. On each Node build, all five commands in the README’s Non-Word Collection section ran against the built CLI. The whitespace commands reproduced the displayed JSON, including one space, one tab, and one newline.
+`bun run test:ci` built `80eaaf9` and passed all 408 tests. On each Node build, all five commands in the README’s Non-Word Collection section ran against the built CLI. The whitespace commands reproduced the displayed JSON, including one space, one tab, and one newline.
 
 | Node | Segment example | `___` in character mode | Per-locale helpers for `___` in `en` |
 | --- | --- | --- | --- |
@@ -90,4 +90,4 @@ Review of `f504924..23fb441` reproduced the API, CLI, section, and punctuation s
 
 Relative links and heading anchors resolved across the README, research, plan, and job record. The research attributes the mixed example’s four-word result to the tagged canary and identifies the three-word result in its comparison as the candidate.
 
-Documentation review of `931c676..29a8344` reproduced the examples and helper counts on both Node builds and confirmed all 31 relative links and five heading anchors. The review found no outstanding issues. All 18 checklist items, including the Phase 2 mutation check, have verification evidence in this record.
+Documentation review of `80eaaf9..3a9dc59` reproduced the examples and helper counts on both Node builds and confirmed all 31 relative links and five heading anchors. The review found no outstanding issues. All 18 checklist items, including the Phase 2 mutation check, have verification evidence in this record.

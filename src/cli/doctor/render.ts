@@ -1,79 +1,77 @@
-import pc from "picocolors";
+import type { CliStyles } from "../color/styles";
 import type { DoctorOutputFormat, DoctorReport, DoctorStatus } from "./types";
 
 type RenderDoctorReportOptions = {
   format: DoctorOutputFormat;
   pretty: boolean;
+  styles: CliStyles;
 };
 
-function colorStatus(status: DoctorStatus): string {
+function colorStatus(styles: CliStyles, status: DoctorStatus): string {
   if (status === "ok") {
-    return pc.green(pc.bold(status));
+    return styles.success(styles.emphasis(status));
   }
   if (status === "warn") {
-    return pc.yellow(pc.bold(status));
+    return styles.warning(styles.emphasis(status));
   }
-  return pc.red(pc.bold(status));
+  return styles.error(styles.emphasis(status));
 }
 
-function renderSection(title: string, lines: string[]): void {
-  console.log(pc.bold(title));
+function renderSection(styles: CliStyles, title: string, lines: string[]): void {
+  console.log(styles.emphasis(title));
   for (const line of lines) {
     console.log(`- ${line}`);
   }
   console.log("");
 }
 
-function colorBoolean(value: boolean, yes = "yes", no = "no"): string {
-  return value ? pc.green(yes) : pc.red(no);
+function colorBoolean(styles: CliStyles, value: boolean, yes = "yes", no = "no"): string {
+  return value ? styles.success(yes) : styles.error(no);
 }
 
-function colorNumber(value: number): string {
-  return pc.yellow(String(value));
+function colorStatusWord(styles: CliStyles, value: boolean): string {
+  return value ? styles.success("ok") : styles.error("fail");
 }
 
-function colorStatusWord(value: boolean): string {
-  return value ? pc.green("ok") : pc.red("fail");
-}
-
-function renderStandardDoctorReport(report: DoctorReport): void {
-  console.log(`Doctor: ${colorStatus(report.status)}`);
+function renderStandardDoctorReport(styles: CliStyles, report: DoctorReport): void {
+  console.log(`Doctor: ${colorStatus(styles, report.status)}`);
   console.log("");
 
-  renderSection("Runtime", [
+  renderSection(styles, "Runtime", [
     `package: ${report.runtime.packageVersion} (${report.runtime.buildChannel})`,
     `node: ${report.runtime.nodeVersion} (supported: ${colorBoolean(
+      styles,
       report.runtime.meetsProjectRequirement,
     )}; required ${report.runtime.requiredNodeRange})`,
     `platform: ${report.runtime.platform} ${report.runtime.arch}`,
   ]);
 
-  renderSection("Segmenter", [
-    `Intl.Segmenter: ${colorBoolean(report.segmenter.available, "available", "missing")}`,
-    `word granularity: ${colorStatusWord(report.segmenter.wordGranularity)}`,
-    `grapheme granularity: ${colorStatusWord(report.segmenter.graphemeGranularity)}`,
-    `sample segmentation: ${colorStatusWord(report.segmenter.sampleWordSegmentation)}`,
+  renderSection(styles, "Segmenter", [
+    `Intl.Segmenter: ${colorBoolean(styles, report.segmenter.available, "available", "missing")}`,
+    `word granularity: ${colorStatusWord(styles, report.segmenter.wordGranularity)}`,
+    `grapheme granularity: ${colorStatusWord(styles, report.segmenter.graphemeGranularity)}`,
+    `sample segmentation: ${colorStatusWord(styles, report.segmenter.sampleWordSegmentation)}`,
   ]);
 
-  renderSection("Batch jobs", [
-    `cpuLimit: ${colorNumber(report.jobs.cpuLimit)}`,
-    `uvThreadpool: ${colorNumber(report.jobs.uvThreadpool)}`,
-    `ioLimit: ${colorNumber(report.jobs.ioLimit)}`,
-    `suggestedMaxJobs: ${colorNumber(report.jobs.suggestedMaxJobs)}`,
+  renderSection(styles, "Batch jobs", [
+    `cpuLimit: ${report.jobs.cpuLimit}`,
+    `uvThreadpool: ${report.jobs.uvThreadpool}`,
+    `ioLimit: ${report.jobs.ioLimit}`,
+    `suggestedMaxJobs: ${report.jobs.suggestedMaxJobs}`,
   ]);
 
-  renderSection("Worker route", [
-    `worker threads: ${colorBoolean(report.workerRoute.workerThreadsAvailable, "available", "missing")}`,
-    `disabled by env: ${colorBoolean(report.workerRoute.workerRouteDisabledByEnv)}`,
+  renderSection(styles, "Worker route", [
+    `worker threads: ${colorBoolean(styles, report.workerRoute.workerThreadsAvailable, "available", "missing")}`,
+    `disabled by env: ${report.workerRoute.workerRouteDisabledByEnv ? "yes" : "no"}`,
     `disableWorkerJobsEnv: ${report.workerRoute.disableWorkerJobsEnv ?? "null"}`,
-    `worker pool module: ${colorBoolean(report.workerRoute.workerPoolModuleLoadable, "loadable", "missing")}`,
-    `worker entry: ${colorBoolean(report.workerRoute.workerEntryFound, "found", "missing")}`,
+    `worker pool module: ${colorBoolean(styles, report.workerRoute.workerPoolModuleLoadable, "loadable", "missing")}`,
+    `worker entry: ${colorBoolean(styles, report.workerRoute.workerEntryFound, "found", "missing")}`,
   ]);
 
   if (report.warnings.length > 0) {
-    console.log(pc.bold("Warnings"));
+    console.log(styles.emphasis("Warnings"));
     for (const warning of report.warnings) {
-      console.log(pc.yellow(`- ${warning}`));
+      console.log(styles.warning(`- ${warning}`));
     }
   }
 }
@@ -84,5 +82,5 @@ export function renderDoctorReport(report: DoctorReport, options: RenderDoctorRe
     return;
   }
 
-  renderStandardDoctorReport(report);
+  renderStandardDoctorReport(options.styles, report);
 }

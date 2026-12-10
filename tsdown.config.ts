@@ -10,6 +10,9 @@ export default defineConfig([
     platform: "node",
     target: "node22",
     hash: false,
+    outputOptions: {
+      chunkFileNames: (chunk) => (chunk.name.endsWith(".d") ? "[name]-shared.mjs" : "[name].mjs"),
+    },
     fixedExtension: true,
   },
   {

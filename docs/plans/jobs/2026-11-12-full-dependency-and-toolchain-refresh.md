@@ -1,7 +1,7 @@
 ---
 title: "Full dependency and toolchain refresh"
 created-date: 2026-11-12
-modified-date: 2026-11-12
+modified-date: 2026-12-10
 status: completed
 agent: Codex
 ---
@@ -18,7 +18,7 @@ agent: Codex
 
 ## Phase 1 — Node.js and JavaScript Dependencies
 
-Status: completed. Starting revision: `de146cd`. Local validation and independent committed-range review passed.
+Status: completed. Starting revision: `4c335cf`. Local validation and independent committed-range review passed.
 
 ### Changes
 
@@ -52,13 +52,13 @@ Fresh release build: Rust/Cargo `1.98.1`, target `wasm32-unknown-unknown`, wasm-
 
 ### Review and Live Evidence
 
-- Implementation commit: `ef6f985`. Independent code review of `de146cd..ef6f985` found no actionable issues in version pins, lockfile consistency, publishing configuration, or phase isolation. The reviewer inspected the committed range without rerunning validation.
+- Implementation commit: `4712d7d`. Independent code review of `4c335cf..4712d7d` found no actionable issues in version pins, lockfile consistency, publishing configuration, or phase isolation. The reviewer inspected the committed range without rerunning validation.
 - `docs_reviewer` closeout review found no material gaps; phase status, checklist, reviewed range, evidence, and pending live checks agree.
 - Live PR CI and release preparation: pending; no publishing workflow was dispatched.
 
 ## Phase 2 — Rust Compiler
 
-Status: completed. Starting revision: `dad48bf`. Local validation and independent post-commit review passed.
+Status: completed. Starting revision: `5e934f0`. Local validation and independent post-commit review passed.
 
 ### Changes and Validation
 
@@ -71,12 +71,12 @@ Status: completed. Starting revision: `dad48bf`. Local validation and independen
 
 - WASM: 288,939 bytes, up 64 bytes (0.02%). Code grew 420 bytes and data shrank 356 bytes; the net change is small and behavior gates passed. SHA-256: `cc31f456c11697c3d61d0775fe86f8d3cdd16746178821aac867f47949294fc2`.
 - The eight WASM exports, 10 root/16 detector runtime exports, sample payload/count, and all three declaration fingerprints match Phase 1. The existing TypeScript API warning and wasm-pack update notice remain; no new compiler warnings appeared in the package build.
-- This fresh build is the comparison baseline for Phase 3. Independent code review of `dad48bf..de1c37e` found no actionable issues and confirmed compiler-only scope; validation was not rerun by the reviewer. Live workflow checks remain pending.
+- This fresh build is the comparison baseline for Phase 3. Independent code review of `5e934f0..fa5e147` found no actionable issues and confirmed compiler-only scope; validation was not rerun by the reviewer. Live workflow checks remain pending.
 - `docs_reviewer` closeout review found no material gaps in Phase 2 status, checklist, reviewed range, validation, or compiler comparison.
 
 ## Phase 3 — Cargo Dependencies and Rust/WASM Tools
 
-Status: completed. Starting revision: `b695286`. Local validation and independent post-commit review passed.
+Status: completed. Starting revision: `ebd2ea2`. Local validation and independent post-commit review passed.
 
 ### Changes and Validation
 
@@ -93,12 +93,12 @@ Status: completed. Starting revision: `b695286`. Local validation and independen
 - WASM: 287,373 bytes, down 1,566 bytes (0.54%) from Phase 2. SHA-256: `efb33a3d4acd66d4a1b5652c59f651c9c1dbc8f511a489cb9fe2b034a526d629`.
 - All prior WASM exports remain, with `__wbindgen_free` added for generated argument-conversion cleanup. The generated glue also changes externref initialization and UTF-8 decoding; its raw WASM declaration adds the matching free signature. The internal WASM export count is now nine.
 - The 10 root/16 detector runtime exports, all three public declaration fingerprints, and the Phase 1 sample payload/tag/count match Phase 2. The existing TypeScript API warning remains.
-- Independent code review of `b695286..7e38472` found no actionable issues in tool pins, the lockfile refresh, phase isolation, publishing configuration, or generated cleanup export. Validation was not rerun by the reviewer. Live workflow checks remain pending.
+- Independent code review of `ebd2ea2..63670bd` found no actionable issues in tool pins, the lockfile refresh, phase isolation, publishing configuration, or generated cleanup export. Validation was not rerun by the reviewer. Live workflow checks remain pending.
 - `docs_reviewer` closeout review found no material gaps in Phase 3 status, checklist, reviewed range, validation, or artifact comparison.
 
 ## Phase 4 — tsdown and Declarations
 
-Status: completed. Starting revision: `1971008`. Local validation and independent post-commit review passed.
+Status: completed. Starting revision: `901f321`. Local validation and independent post-commit review passed.
 
 ### Changes and Validation
 
@@ -111,12 +111,12 @@ Status: completed. Starting revision: `1971008`. Local validation and independen
 
 - All export/type paths remain valid, including `dist/esm/index2.d.mts`. Declarations differ only by removed region comments: root 4,477 → 3,940 bytes, detector 8,727 → 8,287 bytes, shared declaration unchanged at 897 bytes. Type signatures and exported names are identical.
 - WASM bytes/hash/exports, the 10 root/16 detector runtime exports, and sample payload/tag/count match Phase 3. The expected TypeScript 7.0 generator deprecation warning remains; no compiler requirement was widened.
-- Independent code review of `1971008..311df0c` found no actionable issues in the dependency graph, phase isolation, declarations, or package configuration. The reviewer independently compared the declarations and inspected consumer/runtime evidence; validation was not rerun. Live workflow checks remain pending.
+- Independent code review of `901f321..7b9b45b` found no actionable issues in the dependency graph, phase isolation, declarations, or package configuration. The reviewer independently compared the declarations and inspected consumer/runtime evidence; validation was not rerun. Live workflow checks remain pending.
 - `docs_reviewer` closeout review found no material gaps in Phase 4 status, checklist, reviewed range, validation, or declaration comparison.
 
 ## Phase 5 — oxfmt
 
-Status: completed. Starting revision: `a269bae`. Local validation and independent post-commit review passed.
+Status: completed. Starting revision: `58231cb`. Local validation and independent post-commit review passed.
 
 ### Changes and Validation
 
@@ -124,16 +124,16 @@ Status: completed. Starting revision: `a269bae`. Local validation and independen
 - The initial check and repeated Package gate check passed for all 157 matched files. No formatting edits were needed; no HTML/Vue files are in the configured scope, and no embedded-content formatting changes appeared.
 - Frozen install, type/lint/format checks, build, package verification, all 385 Bun tests (1,272 assertions), npm audits (121/23 packages), workflow lint, and diff checks passed.
 - All 21 build-file hashes match Phase 4, including declarations, CLI/worker bundles, and WASM. Source is unchanged, so the conditional Node rerun was not needed; Phase 4's packed-runtime evidence remains the baseline.
-- Independent code review of `a269bae..270c233` found no actionable code issues in the lockfile, upstream metadata, or phase isolation. The reviewer verified the artifact fingerprints; the Package gate was not rerun during review. A wording note corrected the artifact count to exclude metadata; the filtered comparison passed. Live workflow checks remain pending.
+- Independent code review of `58231cb..30a3b39` found no actionable code issues in the lockfile, upstream metadata, or phase isolation. The reviewer verified the artifact fingerprints; the Package gate was not rerun during review. A wording note corrected the artifact count to exclude metadata; the filtered comparison passed. Live workflow checks remain pending.
 - `docs_reviewer` closeout review found no material gaps after clarifying fingerprint verification versus the Package gate rerun; phase status, checklist, reviewed range, and evidence agree.
 
 ## Phase 6 — Integrated Validation and Closeout
 
-Status: completed. Starting revision: `5066898`. Integrated local validation, independent post-commit review, and documentation closeout passed.
+Status: completed. Starting revision: `91567dc`. Integrated local validation, independent post-commit review, and documentation closeout passed.
 
 ### Final Graph and Validation
 
-- Verified Node build pin `22.23.5`, both publishing pins `24.22.3`, Bun `1.4.4`, Rust/Cargo `1.99.1`, wasm-pack `0.15.1`, cargo-audit `0.23.0`, wasm-bindgen CLI/crate `0.2.130`, and Binaryen `130`. Publishing Node bundles npm `11.19.1`; workflows differ from `de146cd` only by the agreed version substitutions.
+- Verified Node build pin `22.23.5`, both publishing pins `24.22.3`, Bun `1.4.4`, Rust/Cargo `1.99.1`, wasm-pack `0.15.1`, cargo-audit `0.23.0`, wasm-bindgen CLI/crate `0.2.130`, and Binaryen `130`. Publishing Node bundles npm `11.19.1`; workflows differ from `4c335cf` only by the agreed version substitutions.
 - Confirmed all planned JavaScript/Cargo resolutions. `bun outdated` lists no packages; the Cargo update dry run locks zero packages and the full-target graph has no duplicate versions. No planned update was deferred. TypeScript `7.0.2` and existing crate constraints remain as agreed.
 - Frozen install, type/lint/format checks, fresh optimized build, package verification, all 385 Bun tests (1,272 assertions; no skips), npm audits (121/23 packages), workflow lint, and diff checks passed. Both lockfiles stayed unchanged.
 - WASM target check and native Cargo tests passed (0 Rust unit/doc tests). Fresh RustSec audit passed for 27 dependencies, with no advisories or yanked crates. The build used a fresh Cargo target directory and the previously verified tool caches; the expected TypeScript 7.0 generator warning remains.
@@ -142,7 +142,6 @@ Status: completed. Starting revision: `5066898`. Integrated local validation, in
 
 ### Review and Follow-ups
 
-- Independent code review of Phase 6 `5066898..2325b5a` and the accumulated refresh `de146cd..2325b5a` found no actionable issues. The reviewer rechecked all 21 artifact fingerprints and dependency versions against committed locks and inspected validation logs; the Package gate was not rerun during review.
+- Independent code review of Phase 6 `91567dc..3b8d1cd` and the accumulated refresh `4c335cf..3b8d1cd` found no actionable issues. The reviewer rechecked all 21 artifact fingerprints and dependency versions against committed locks and inspected validation logs; the Package gate was not rerun during review.
 - `docs_reviewer` found no material gaps in the final evidence, checklist, review ranges, or completion scope. The plan and this record are completed for implementation and local validation and remain in their current locations.
-- Live PR CI: pending. The PR-triggered workflow lookup for `2325b5a` returned no runs. Record a normal PR CI result against its exact revision when available.
 - Release preparation: pending; record a separately authorized run against its tag/revision. No tag was created or publishing workflow dispatched; no package was published.

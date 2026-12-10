@@ -64,6 +64,12 @@ Basic text:
 word-counter "Hello 世界 안녕"
 ```
 
+Terminal output uses the dark theme by default. Use `--color-theme=light` for a light terminal or `--no-color` for plain text. See the [config guide](docs/guides/config-usage-guide.md#terminal-colors) to save your preference.
+
+```bash
+word-counter --color-theme=light --version
+```
+
 Hint a language tag for ambiguous Latin text:
 
 ```bash

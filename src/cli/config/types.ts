@@ -7,8 +7,13 @@ export type ConfigScope = "user" | "cwd";
 export type ConfigProgressMode = "auto" | "on" | "off";
 export type ConfigLogLevel = "info" | "debug";
 export type ConfigLogVerbosity = "compact" | "verbose";
+export type ColorTheme = "dark" | "light";
 
 export type WordCounterConfig = {
+  color?: {
+    theme?: ColorTheme;
+    enabled?: boolean;
+  };
   detector?: DetectorMode;
   contentGate?: {
     mode?: DetectorContentGateMode;

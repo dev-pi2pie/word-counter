@@ -35,8 +35,8 @@ Identify why the release job failed at `Update npm for trusted publishing` and s
 ## Evidence
 
 - Current workflow: `.github/workflows/release.yml`
-- Self-update step introduced to consolidated release flow in commit `37084fe` (`ci(release): consolidate publish workflows into release`)
-- Node pin updated to `22.22.2` later in commit `821715e` (`ci(workflows): patch Node 22 CI/CD pins to 22.22.2`)
+- Self-update step introduced to consolidated release flow in commit `544d28c` (`ci(release): consolidate publish workflows into release`)
+- Node pin updated to `22.22.2` later in commit `50b067e` (`ci(workflows): patch Node 22 CI/CD pins to 22.22.2`)
 - Current package metadata does not enable npm package-manager caching and does not define publish-time npm hooks that would explain this failure.
 
 ## Recommended Next Step

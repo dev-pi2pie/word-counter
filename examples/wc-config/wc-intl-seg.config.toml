@@ -1,5 +1,8 @@
 detector = "regex"
 
+[color]
+theme = "dark"
+
 [contentGate]
 mode = "default"
 

@@ -12,7 +12,7 @@ Refresh Node.js security pins, JavaScript dependencies, and the Rust/WASM toolch
 
 ## Baseline
 
-Reviewed November 12 against `84fb17e8b4425e651e3f6745846cbcec30820291` (`0.1.9-canary.1`):
+Reviewed November 12 against `691e7890e8e7cff958d3a45480e6fba72edfbd9c` (`0.1.9-canary.1`):
 
 - Type checks, lint, formatting, and workflow lint pass. Full/production npm audits are clean (124/23 packages); fresh RustSec data found no advisories or yanked crates in 28 dependencies.
 - Target releases are available; declared npm/Rust minimums fit the chosen runtimes/compiler. The Cargo dry run confirms six updates and removal of `once_cell`.

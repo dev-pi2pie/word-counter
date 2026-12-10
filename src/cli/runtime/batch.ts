@@ -18,6 +18,7 @@ import {
   reportSkipped,
 } from "../output/render";
 import { normalizeBatchSummaryBase } from "../output/normalize-base";
+import { writeStderrLine } from "../output/stderr";
 import { buildDirectoryExtensionFilter } from "../path/filter";
 import { createBatchProgressReporter } from "../progress/reporter";
 import { resolveTotalOfOverride, type TotalOfOverride } from "../total-of";
@@ -25,7 +26,7 @@ import type { BatchOptions } from "../types";
 import type { WordCounterResult } from "../../wc";
 import { resolveBatchScope } from "./options";
 import type { CliActionOptions, ResolvedCountRunOptions, RunCliOptions } from "./types";
-import pc from "picocolors";
+import type { CliStyles } from "../color/styles";
 
 type ExecuteBatchCountOptions = {
   argv: string[];
@@ -34,6 +35,8 @@ type ExecuteBatchCountOptions = {
   resolved: ResolvedCountRunOptions;
   debug: DebugChannel;
   teeEnabled: boolean;
+  stdoutStyles: CliStyles;
+  stderrStyles: CliStyles;
 };
 
 export async function executeBatchCount({
@@ -43,6 +46,8 @@ export async function executeBatchCount({
   resolved,
   debug,
   teeEnabled,
+  stdoutStyles,
+  stderrStyles,
 }: ExecuteBatchCountOptions): Promise<void> {
   const warningsEnabled = !options.quietWarnings;
   const emitWarning = (message: string): void => {
@@ -50,7 +55,7 @@ export async function executeBatchCount({
       return;
     }
     const warningLine = message.startsWith("Warning:") ? message : `Warning: ${message}`;
-    console.error(pc.yellow(warningLine));
+    writeStderrLine(stderrStyles.warning(warningLine));
   };
 
   const batchOptions: BatchOptions = {
@@ -117,7 +122,7 @@ export async function executeBatchCount({
     }
 
     if (mirrorDebugToTerminal) {
-      reportSkipped(summary.skipped);
+      reportSkipped(stderrStyles, summary.skipped);
     }
   }
 
@@ -155,7 +160,7 @@ export async function executeBatchCount({
   }
 
   if (options.format === "raw") {
-    console.log(aggregateTotalOfOverride?.total ?? summary.aggregate.total);
+    console.log(String(aggregateTotalOfOverride?.total ?? summary.aggregate.total));
     return;
   }
 
@@ -272,12 +277,17 @@ export async function executeBatchCount({
       : undefined;
 
   if (batchOptions.scope === "per-file") {
-    renderPerFileStandard(summary, labels, totalOfResolver);
+    renderPerFileStandard(stdoutStyles, summary, labels, totalOfResolver);
     return;
   }
 
   if (isSectionedResult(summary.aggregate)) {
-    renderStandardSectionedResult(summary.aggregate, labels, aggregateTotalOfOverride);
+    renderStandardSectionedResult(
+      stdoutStyles,
+      summary.aggregate,
+      labels,
+      aggregateTotalOfOverride,
+    );
     return;
   }
 

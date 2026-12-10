@@ -1,5 +1,6 @@
 import { closeSync, createWriteStream, existsSync, mkdirSync, openSync, statSync } from "node:fs";
 import { basename, dirname, extname, join, resolve as resolvePath } from "node:path";
+import { writeStderrLine } from "../output/stderr";
 
 type DebugDetails = Record<string, unknown>;
 export type DebugVerbosity = "compact" | "verbose";
@@ -123,7 +124,7 @@ function resolveReportPath(report: DebugReportOptions, now: Date, pid: number): 
 function createTerminalSink(): DebugSink {
   return {
     write(line) {
-      console.error(`[debug] ${line}`);
+      writeStderrLine(`[debug] ${line}`);
     },
     close: NOOP_CLOSE,
   };
