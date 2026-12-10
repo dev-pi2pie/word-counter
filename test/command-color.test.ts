@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createCliHarness } from "./support/cli-harness";
+import { resolveColorSettings } from "../src/cli/color/options";
+import { createCliStyles } from "../src/cli/color/styles";
 import { resolveWordCounterConfig } from "../src/cli/config/resolve";
 import { validateInspectInvocation } from "../src/cli/inspect/parse";
 
@@ -48,6 +50,24 @@ async function fixture() {
 }
 
 describe("CLI color settings", () => {
+  test("only a nonempty NO_COLOR disables light terminal colors", () => {
+    const stream = {
+      isTTY: true,
+      // Node limits color depth when NO_COLOR is present, even if it is empty.
+      getColorDepth: (env: NodeJS.ProcessEnv) =>
+        "NO_COLOR" in env || env.COLORTERM !== "truecolor" ? 1 : 24,
+    };
+
+    for (const noColor of [undefined, "", "1"]) {
+      const env: NodeJS.ProcessEnv = { TERM: "xterm-256color", COLORTERM: "truecolor" };
+      if (noColor !== undefined) env.NO_COLOR = noColor;
+      const settings = resolveColorSettings(undefined, { theme: "light" }, env);
+      const styles = createCliStyles(settings, stream, env);
+      expect(styles.accent("version")).toBe(noColor ? "version" : `${lightAccent}version\x1b[39m`);
+      expect(env.NO_COLOR).toBe(noColor);
+    }
+  });
+
   test("version resolves default, user, project and CLI theme in order", async () => {
     const { run, writeUserConfig, writeProjectConfig } = await fixture();
     expect(run(["--version"]).stdout).toContain(darkAccent);

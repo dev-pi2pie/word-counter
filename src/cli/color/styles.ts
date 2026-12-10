@@ -23,8 +23,11 @@ export function createCliStyles(
   const force = Boolean(env.FORCE_COLOR && env.FORCE_COLOR !== "0");
   const enabled = settings.enabled && (force || (stream.isTTY && env.TERM !== "dumb"));
   const colors = pc.createColors(Boolean(enabled));
+  // Node checks for the key even when its value is empty.
+  const depthEnv = env.NO_COLOR === "" ? { ...env } : env;
+  if (depthEnv !== env) delete depthEnv.NO_COLOR;
   const trueColor =
-    enabled && (stream.getColorDepth?.(env) ?? (env.FORCE_COLOR === "3" ? 24 : 1)) >= 24;
+    enabled && (stream.getColorDepth?.(depthEnv) ?? (env.FORCE_COLOR === "3" ? 24 : 1)) >= 24;
 
   const light = (role: keyof typeof lightPalette) =>
     trueColor
