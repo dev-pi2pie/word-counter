@@ -33,7 +33,7 @@ import { normalizeMode } from "./wc/mode";
 function emitConfigNotes(notes: string[], styles: CliStyles): void {
   for (const note of notes) {
     const warningLine = note.startsWith("Warning:") ? note : `Warning: ${note}`;
-    console.error(styles.warning(warningLine));
+    process.stderr.write(`${styles.warning(warningLine)}\n`);
   }
 }
 
@@ -98,11 +98,8 @@ export async function runCli(
         console.log(getFormattedVersionLabel(createCliStyles(settings, process.stdout, env)));
         return;
       }
-      let styles = createCliStyles(
-        resolveColorSettings(undefined, colorOptions, env),
-        process.stderr,
-        env,
-      );
+      let colorSettings = resolveColorSettings(undefined, colorOptions, env);
+      let styles = createCliStyles(colorSettings, process.stderr, env);
       if (rawOptions.printJobsLimit) {
         try {
           validateStandalonePrintJobsLimitUsage(argv);
@@ -127,11 +124,8 @@ export async function runCli(
           env: runtime.env,
           cwd: runtime.cwd,
         });
-        styles = createCliStyles(
-          resolveColorSettings(resolvedConfig.config.color, colorOptions, env),
-          process.stderr,
-          env,
-        );
+        colorSettings = resolveColorSettings(resolvedConfig.config.color, colorOptions, env);
+        styles = createCliStyles(colorSettings, process.stderr, env);
         options = applyConfigToCountOptions(
           options,
           resolvedConfig.config,
@@ -210,6 +204,7 @@ export async function runCli(
 
       try {
         const resolved = resolveCountRunOptions(options);
+        const stdoutStyles = createCliStyles(colorSettings, process.stdout, env);
         if (hasPathInput(options.path)) {
           await executeBatchCount({
             argv,
@@ -218,6 +213,8 @@ export async function runCli(
             resolved,
             debug,
             teeEnabled,
+            stdoutStyles,
+            stderrStyles: styles,
           });
           return;
         }
@@ -227,6 +224,7 @@ export async function runCli(
           options,
           resolved,
           debug,
+          styles: stdoutStyles,
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -239,7 +237,7 @@ export async function runCli(
           return;
         }
         if (message === WASM_DETECTOR_RUNTIME_UNAVAILABLE_MESSAGE) {
-          console.error(styles.error(message));
+          process.stderr.write(`${styles.error(message)}\n`);
           process.exitCode = 1;
           return;
         }

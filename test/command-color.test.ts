@@ -151,4 +151,28 @@ describe("CLI color settings", () => {
       expect(invalid.stderr).toContain("color.theme");
     }
   });
+
+  test("count and batch use the selected styles and keep machine-readable output plain", async () => {
+    const { run, writeProjectConfig } = await fixture();
+    await writeProjectConfig('{"color":{"theme":"light"}}');
+    const section = run(["--section", "content", "hello world"]);
+    expect(section.status).toBe(0);
+    expect(section.stdout).toContain(lightAccent);
+    expect(run(["--section", "content", "--no-color", "hello world"]).stdout).not.toContain(ansi);
+    expect(run(["--format", "raw", "hello world"]).stdout).toBe("2\n");
+    const json = run(["--format", "json", "hello world"]);
+    expect(json.stdout).not.toContain(ansi);
+    expect(JSON.parse(json.stdout).total).toBe(2);
+
+    const batchArgs = ["--jobs", "999", "--path", "wc-intl-seg.config.json"];
+    const batch = run(batchArgs);
+    expect(batch.status).toBe(0);
+    expect(batch.stderr).toContain("\x1b[38;2;128;84;0m");
+    const plainBatch = run(["--no-color", ...batchArgs]);
+    expect(plainBatch.stderr).toContain("Warning:");
+    expect(plainBatch.stderr).not.toContain(ansi);
+    const rawBatch = run(["--format", "raw", ...batchArgs]);
+    expect(rawBatch.stdout).not.toContain(ansi);
+    expect(rawBatch.stdout.trim()).toMatch(/^\d+$/);
+  });
 });

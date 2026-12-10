@@ -22,9 +22,9 @@ Give `word-counter` one shared terminal color policy for counting, `inspect`, `d
 
 ## Phase 1 — Establish Config and CLI Behavior
 
-- [ ] Record the current color call sites, argument routes, config loading points, and stdout/stderr behavior in the job record before editing the implementation.
-- [ ] Add the config keys and flags. Verify theme precedence, explicit suppression, invalid option values, flags around the early version path and subcommands, and literal input after `--`.
-- [ ] Verify valid and malformed config on counting, `inspect`, `doctor`, and `--version`, including the Doctor warning, JSON result, and diagnostic exit status.
+- [x] Record the current color call sites, argument routes, config loading points, and stdout/stderr behavior in the job record before editing the implementation.
+- [x] Add the config keys and flags. Verify theme precedence, explicit suppression, invalid option values, flags around the early version path and subcommands, and literal input after `--`.
+- [x] Verify valid and malformed config on counting, `inspect`, `doctor`, and `--version`, including the Doctor warning, JSON result, and diagnostic exit status.
 
 ## Phase 2 — Apply Shared Styles and Verify Output
 

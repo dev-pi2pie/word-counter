@@ -21,3 +21,14 @@ Starting commit `4254e8e`. The root command in `src/command.ts` dispatches `doct
 | `src/cli/doctor/run.ts`, `src/cli/doctor/render.ts` | Validation errors on stderr. Status, booleans, counts and warning list on stdout in text mode. JSON serializes the report separately. |
 
 The built CLI on Node.js 22.24.0 returned status 0 for `--version` with cyan ANSI under forced color, and status 0 with plain output for `--no-color --version`. Counting with `--no-color` returned status 1. Plain `inspect hello` and `doctor --format json` returned status 0 with piped output. With `TERM=xterm-256color`, `inspect --format raw hello` returned status 1 in both split-PTY tests. Its stderr error was styled when only stdout had a TTY and plain when only stderr had a TTY.
+
+### Implementation and review
+
+- Added theme and enabled settings to the config types, schema, normalizer and merge. `src/cli/color/options.ts` handles shared option parsing and precedence, and `styles.ts` builds stream-specific styles. Counting and both subcommands accept the flags through their own argument paths. Version and Doctor use the display-config fallback. Doctor text and root and inspect diagnostics use shared styles.
+- `bun run type-check`, `bun run lint`, `bun run format:check`, and `bun test` passed after corrections, with 413 tests. `test/command-color.test.ts` covers config and flag precedence, forced-color suppression, argument boundaries, and malformed-config behavior with separate stdout, stderr and status assertions.
+- Reviewed `4254e8e..92cbbba`. Review identified a Doctor routing regression with color-only options and missing assertions for styled subcommand output, suppression, and version argument boundaries. Fixed routing and extended tests in `5cc617a`. Re-reviewed `4254e8e..5cc617a` with no remaining material findings. Built Node and split-stream coverage are in Phase 2.
+
+## Phase 2 — Shared output styles
+
+- The count action passes stdout styles to section totals and batch headings and stderr styles to warnings and skip reports. Non-word details use the terminal foreground. Raw count output is emitted as strings so the Bun runtime's numeric console styling cannot add ANSI escapes.
+- On Node.js 22.24.0, frozen install, the WASM-inclusive build, package-content verification, type checks, lint, formatting, and all 414 Bun tests passed. The built CLI passed a Python `pty`/`subprocess` check using `TERM=xterm-256color` and a `COLORTERM=truecolor` profile, and split stdout/stderr PTYs. The checks asserted standard cyan, the light RGB palette and foreground fallback, color suppression with forced color, clean JSON and raw payloads, and malformed-config behavior. The PTY checks inspected bytes. The split-stream baseline was also reproduced from `4254e8e` in an isolated build.

@@ -16,12 +16,14 @@ import { resolveInput } from "./input";
 import { formatInputReadError } from "./options";
 import type { DebugChannel } from "../debug/channel";
 import type { CliActionOptions, ResolvedCountRunOptions } from "./types";
+import type { CliStyles } from "../color/styles";
 
 type ExecuteSingleCountOptions = {
   textTokens: string[];
   options: CliActionOptions;
   resolved: ResolvedCountRunOptions;
   debug: DebugChannel;
+  styles: CliStyles;
 };
 
 export async function executeSingleCount({
@@ -29,6 +31,7 @@ export async function executeSingleCount({
   options,
   resolved,
   debug,
+  styles,
 }: ExecuteSingleCountOptions): Promise<void> {
   debug.emit("runtime.single.start", {
     detectorMode: resolved.detectorMode,
@@ -94,7 +97,7 @@ export async function executeSingleCount({
   });
 
   if (options.format === "raw") {
-    console.log(totalOfOverride?.total ?? displayResult.total);
+    console.log(String(totalOfOverride?.total ?? displayResult.total));
     return;
   }
 
@@ -131,7 +134,7 @@ export async function executeSingleCount({
 
   const labels = getTotalLabels(options.mode, resolved.requestedNonWords);
   if (isSectionedResult(displayResult)) {
-    renderStandardSectionedResult(displayResult, labels, totalOfOverride);
+    renderStandardSectionedResult(styles, displayResult, labels, totalOfOverride);
     return;
   }
 
