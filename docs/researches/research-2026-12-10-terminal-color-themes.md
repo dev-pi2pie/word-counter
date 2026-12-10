@@ -42,6 +42,7 @@ The direct Picocolors imports use stdout's terminal status for the default color
 - Apply the selected palette only to human-readable text. Keep JSON and raw payloads free of ANSI styling. Use text such as `Warning:`, `ok`, and `fail` to convey meaning in plain output.
 - Reserve status styles for diagnostics and check outcomes. Use the terminal's foreground for ordinary numbers and settings, including Doctor's `disabled by env` value and non-word counts.
 - When the behavior ships, update the [config guide](../guides/config-usage-guide.md) and [schema](../schemas/default-config.md) with the user-level example, precedence, and accepted values. Add a concise usage example to the [README](../../README.md), align the [Doctor guide](../guides/doctor-usage-guide.md), and describe the options in the applicable release note.
+- Refresh the [TOML](../../examples/wc-config/wc-intl-seg.config.toml), [JSONC](../../examples/wc-config/wc-intl-seg.config.jsonc), and [JSON](../../examples/wc-config/wc-intl-seg.config.json) files under `examples/wc-config/` together. Show `color.theme = "dark"` in each format and use the config guide for the `light` override and `color.enabled = false` opt-out examples.
 
 ### Theme Palettes and Fallback
 
@@ -68,3 +69,5 @@ Honor valid config on all four command paths. If config loading fails, `--versio
 ## Validation to Carry Into Implementation
 
 Verify the built-in default, flag and config precedence, invalid theme values, and plain output with `--no-color`, `NO_COLOR`, and `color.enabled = false`, including with forced color. Exercise the built CLI across counting, `inspect`, `doctor`, and `--version`, and test stdout and stderr redirection independently. Check malformed config with and without explicit color flags and verify Doctor's JSON payload and exit status.
+
+Validate each refreshed example independently with the CLI's config discovery and parser. Put one example at a time in a clean working directory with an isolated user config location so same-directory file priority cannot mask a format-specific error. Verify that each file loads and resolves the same color settings. In temporary copies of each format, also verify that `theme = "light"` selects the light theme and `enabled = false` suppresses styling.
