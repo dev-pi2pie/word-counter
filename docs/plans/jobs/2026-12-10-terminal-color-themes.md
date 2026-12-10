@@ -69,3 +69,4 @@ Reviewed `b3e3ab0..957dcd8`. The example tests and documentation review found no
 
 - `inspect` and `doctor` apply the shared stderr palette to argument errors and preserve the first diagnostic. A missing enumerated value no longer consumes color flags or the `--` delimiter. `inspect` still accepts flag-like text as a free-form value.
 - The Bun regression reproduced the missing-value bug before the fix. Afterward, the Bun tests and rebuilt Node.js checks confirmed exit status `1`, empty stdout, and the expected stderr text and styling for both commands.
+- The CLI fallback writes directly to stderr. The thrown `--jobs` error stays plain under Bun and built Node.js. All 421 Bun tests, the WASM build, package-content verification, type checks, lint, formatting, and diff checks passed.
