@@ -1,6 +1,7 @@
 ---
 title: "Implement terminal color themes"
 created-date: 2026-12-10
+modified-date: 2026-12-10
 status: completed
 agent: codex
 ---
@@ -63,3 +64,8 @@ Reviewed `b3e3ab0..957dcd8`. The example tests and documentation review found no
 - The terminal debug sink in `src/cli/debug/channel.ts` writes each `[debug]` line directly to stderr. This preserves the line prefix, JSON payload, and newline while avoiding Bun's `console.error` styling under `FORCE_COLOR`.
 - A CLI regression test reproduced the ANSI escapes with `--no-color --debug` and `FORCE_COLOR=3` before the fix and passed afterward. The rebuilt CLI emitted the same two plain stderr debug events on Bun and Node.js 22.24.0. The build, package-content verification, type checks, lint, formatting, and all 418 Bun tests passed.
 - Re-reviewed the full `origin/canary` comparison, `54f9fc4..5737005` plus the pending debug fix, test, and this record. No actionable findings remained.
+
+## Stable review follow-up
+
+- `inspect` and `doctor` apply the shared stderr palette to argument errors and preserve the first diagnostic. A missing enumerated value no longer consumes color flags or the `--` delimiter. `inspect` still accepts flag-like text as a free-form value.
+- The Bun regression reproduced the missing-value bug before the fix. Afterward, the Bun tests and rebuilt Node.js checks confirmed exit status `1`, empty stdout, and the expected stderr text and styling for both commands.

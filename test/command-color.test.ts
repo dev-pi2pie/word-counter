@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createCliHarness } from "./support/cli-harness";
 import { resolveWordCounterConfig } from "../src/cli/config/resolve";
+import { validateInspectInvocation } from "../src/cli/inspect/parse";
 
 const { makeTempFixture } = createCliHarness();
 const bin = fileURLToPath(new URL("../src/bin.ts", import.meta.url));
@@ -131,6 +132,75 @@ describe("CLI color settings", () => {
     expect(run(["inspect", "--no-color", "hello"]).stderr).not.toContain(ansi);
     expect(run(["doctor"], { NO_COLOR: "1" }).stdout).not.toContain(ansi);
     expect(run(["inspect", "hello"], { NO_COLOR: "1" }).stderr).not.toContain(ansi);
+  });
+
+  test("subcommand validation errors use stderr color settings", async () => {
+    const { run, writeProjectConfig } = await fixture();
+    const lightError = "\x1b[38;2;165;38;38m";
+
+    for (const command of ["inspect", "doctor"]) {
+      const args = [command, "--format", "raw"];
+      const colored = run([...args, "--color-theme=light"]);
+      expect(colored.status).toBe(1);
+      expect(colored.stdout).toBe("");
+      expect(colored.stderr).toStartWith(`${lightError}error: `);
+      const plain = run([...args, "--no-color"]).stderr;
+      expect(plain).toContain("--format");
+      expect(plain).not.toContain(ansi);
+      expect(colored.stderr).toBe(`${lightError}${plain.trimEnd()}\x1b[39m\n`);
+      expect(run(args, { NO_COLOR: "1" }).stderr).toBe(plain);
+      expect(run([...args, "--help", "--no-color"]).stderr).toBe(plain);
+    }
+
+    await writeProjectConfig('{"color":{"theme":"light"}}');
+    for (const command of ["inspect", "doctor"]) {
+      expect(run([command, "--format=raw"]).stderr).toStartWith(lightError);
+    }
+
+    await writeProjectConfig('{"color":{"enabled":false}}');
+    for (const command of ["inspect", "doctor"]) {
+      expect(run([command, "--color-theme=light", "--format=raw"]).stderr).toStartWith("error: ");
+    }
+  });
+
+  test("missing subcommand option values preserve color flags and the delimiter", async () => {
+    const { run } = await fixture();
+    const missingFormat = "error: `--format` requires a value.";
+    const lightError = "\x1b[38;2;165;38;38m";
+
+    for (const command of ["inspect", "doctor"]) {
+      const unsupported = `error: \`--bogus\` is not supported by \`${command}\`.`;
+      for (const [args, expected] of [
+        [["--format", "--no-color"], missingFormat],
+        [
+          ["--color-theme=light", "--format", "--", "--no-color"],
+          `${lightError}${missingFormat}\x1b[39m`,
+        ],
+        [["--bogus", "--format", "--no-color"], unsupported],
+        [["--format", "--color-theme", "light"], `${lightError}${missingFormat}\x1b[39m`],
+        [["--color-theme", "--no-color"], "error: `--color-theme` must be `dark` or `light`."],
+      ] as const) {
+        const result = run([command, ...args]);
+        expect(result.status).toBe(1);
+        expect(result.stdout).toBe("");
+        expect(result.stderr).toBe(`${expected}\n`);
+      }
+    }
+
+    const freeForm = validateInspectInvocation([
+      "bun",
+      bin,
+      "inspect",
+      "--regex",
+      "--no-color",
+      "hello",
+    ]);
+    expect(freeForm).toMatchObject({ ok: true, regex: "--no-color" });
+    expect(freeForm.ok && !freeForm.help && freeForm.color).toEqual({});
+
+    expect(run(["inspect", "--path-mode", "--no-color"]).stderr).toBe(
+      "error: `--path-mode` requires a value.\n",
+    );
   });
 
   test("malformed config keeps version and Doctor available while count and inspect fail", async () => {

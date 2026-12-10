@@ -1,6 +1,7 @@
 import { applyConfigToInspectInvocation, resolveWordCounterConfig } from "../config";
 import { resolveColorSettings } from "../color/options";
 import { createCliStyles, type CliStyles } from "../color/styles";
+import { resolveDisplayConfig } from "../config/resolve";
 import { runInspectBatch } from "./batch";
 import { printInspectHelp } from "./help";
 import { loadInspectBatchInputs, loadSingleInspectInput, selectInspectText } from "./input";
@@ -45,8 +46,15 @@ export async function executeInspectCommand({
   runtime,
 }: ExecuteInspectCommandOptions): Promise<void> {
   const parsed = validateInspectInvocation(argv);
+  const env = runtime?.env ?? process.env;
   if (!parsed.ok) {
-    process.stderr.write(`error: ${parsed.message}\n`);
+    const { color } = await resolveDisplayConfig({ env: runtime?.env, cwd: runtime?.cwd });
+    const styles = createCliStyles(
+      resolveColorSettings(color, parsed.color, env),
+      process.stderr,
+      env,
+    );
+    process.stderr.write(`${styles.error(`error: ${parsed.message}`)}\n`);
     process.exitCode = 1;
     return;
   }
@@ -57,7 +65,6 @@ export async function executeInspectCommand({
     return;
   }
 
-  const env = runtime?.env ?? process.env;
   let styles = createCliStyles(
     resolveColorSettings(undefined, parsed.color, env),
     process.stderr,

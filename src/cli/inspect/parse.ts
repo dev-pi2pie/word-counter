@@ -68,6 +68,27 @@ function isSupportedInspectSectionMode(value: string): value is InspectSectionMo
   return value === "all" || value === "frontmatter" || value === "content";
 }
 
+type InspectValueOption =
+  | "detector"
+  | "view"
+  | "contentGate"
+  | "format"
+  | "section"
+  | "pathMode"
+  | "path"
+  | "includeExt"
+  | "excludeExt"
+  | "regex";
+
+const freeFormValueOptions = new Set<InspectValueOption>([
+  "path",
+  "includeExt",
+  "excludeExt",
+  "regex",
+]);
+const missingValueMessage = (kind: InspectValueOption): string =>
+  `\`--${kind.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}\` requires a value.`;
+
 export function validateInspectInvocation(argv: string[]): ValidInspectInvocation {
   const inspectIndex = argv.findIndex((token, index) => index >= 2 && token === "inspect");
   const tokens = inspectIndex >= 0 ? argv.slice(inspectIndex + 1) : [];
@@ -85,6 +106,8 @@ export function validateInspectInvocation(argv: string[]): ValidInspectInvocatio
   let regex: string | undefined;
   const textTokens: string[] = [];
   const color: ColorOptions = {};
+  let firstError: string | undefined;
+  const invalid = (message: string) => ({ ok: false as const, message, color });
   const sources = {
     detector: false,
     contentGate: false,
@@ -93,34 +116,10 @@ export function validateInspectInvocation(argv: string[]): ValidInspectInvocatio
     includeExt: false,
     excludeExt: false,
   };
-  let expects:
-    | "detector"
-    | "view"
-    | "contentGate"
-    | "format"
-    | "section"
-    | "pathMode"
-    | "path"
-    | "includeExt"
-    | "excludeExt"
-    | "regex"
-    | null = null;
+  let expects: InspectValueOption | null = null;
   let positionalMode = false;
 
-  const consumeValue = (
-    kind:
-      | "detector"
-      | "view"
-      | "contentGate"
-      | "format"
-      | "section"
-      | "pathMode"
-      | "path"
-      | "includeExt"
-      | "excludeExt"
-      | "regex",
-    value: string,
-  ): string | null => {
+  const consumeValue = (kind: InspectValueOption, value: string): string | null => {
     if (kind === "detector") {
       const parsed = parseDetector(value);
       if (parsed === null) {
@@ -206,17 +205,8 @@ export function validateInspectInvocation(argv: string[]): ValidInspectInvocatio
 
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index]!;
-    if (token === "-h" || token === "--help") {
+    if (!firstError && (token === "-h" || token === "--help")) {
       return { ok: true, help: true };
-    }
-
-    if (expects) {
-      const error = consumeValue(expects, token);
-      if (error) {
-        return { ok: false, message: error };
-      }
-      expects = null;
-      continue;
     }
 
     if (positionalMode) {
@@ -224,15 +214,27 @@ export function validateInspectInvocation(argv: string[]): ValidInspectInvocatio
       continue;
     }
 
+    const colorOption = readColorOption(tokens, index);
+    if (expects) {
+      const kind = expects;
+      expects = null;
+      if (freeFormValueOptions.has(kind) || (token !== "--" && !colorOption)) {
+        const error = consumeValue(kind, token);
+        firstError ??= error ?? undefined;
+        continue;
+      }
+      firstError ??= missingValueMessage(kind);
+    }
+
     if (token === "--") {
       positionalMode = true;
       continue;
     }
 
-    const colorOption = readColorOption(tokens, index);
     if (colorOption) {
       if ("error" in colorOption) {
-        return { ok: false, message: colorOption.error };
+        firstError ??= colorOption.error;
+        continue;
       }
       Object.assign(color, colorOption.options);
       index += colorOption.consumed - 1;
@@ -312,10 +314,8 @@ export function validateInspectInvocation(argv: string[]): ValidInspectInvocatio
       const optionName = token.slice(2, separatorIndex);
       const value = token.slice(separatorIndex + 1);
       if (value.length === 0) {
-        return {
-          ok: false,
-          message: `\`--${optionName}\` requires a value.`,
-        };
+        firstError ??= `\`--${optionName}\` requires a value.`;
+        continue;
       }
 
       const normalizedOption =
@@ -350,51 +350,32 @@ export function validateInspectInvocation(argv: string[]): ValidInspectInvocatio
           | "excludeExt",
         value,
       );
-      if (error) {
-        return { ok: false, message: error };
-      }
+      firstError ??= error ?? undefined;
       continue;
     }
 
     if (token.startsWith("-")) {
-      return {
-        ok: false,
-        message: `\`${token}\` is not supported by \`inspect\`.`,
-      };
+      firstError ??= `\`${token}\` is not supported by \`inspect\`.`;
+      continue;
     }
 
     textTokens.push(token);
   }
 
+  if (firstError) {
+    return invalid(firstError);
+  }
+
   if (expects) {
-    const optionName =
-      expects === "pathMode"
-        ? "path-mode"
-        : expects === "contentGate"
-          ? "content-gate"
-          : expects === "includeExt"
-            ? "include-ext"
-            : expects === "excludeExt"
-              ? "exclude-ext"
-              : expects;
-    return {
-      ok: false,
-      message: `\`--${optionName}\` requires a value.`,
-    };
+    return invalid(missingValueMessage(expects));
   }
 
   if (paths.length > 0 && textTokens.length > 0) {
-    return {
-      ok: false,
-      message: "`inspect` accepts either positional text or --path inputs, not both.",
-    };
+    return invalid("`inspect` accepts either positional text or --path inputs, not both.");
   }
 
   if (paths.length === 0 && textTokens.length === 0) {
-    return {
-      ok: false,
-      message: "No inspect input provided. Pass text or use --path.",
-    };
+    return invalid("No inspect input provided. Pass text or use --path.");
   }
 
   return {

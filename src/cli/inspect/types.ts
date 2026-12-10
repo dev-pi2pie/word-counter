@@ -53,6 +53,7 @@ export type InspectHelpInvocation = {
 export type InspectErrorInvocation = {
   ok: false;
   message: string;
+  color: ColorOptions;
 };
 
 export type ValidInspectInvocation =
