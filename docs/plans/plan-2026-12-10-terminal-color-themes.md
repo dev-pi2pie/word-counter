@@ -1,7 +1,7 @@
 ---
 title: "Terminal color theme implementation"
 created-date: 2026-12-10
-status: draft
+status: active
 agent: codex
 ---
 
@@ -41,6 +41,8 @@ Give `word-counter` one shared terminal color policy for counting, `inspect`, `d
 ## Unified Implementation Job Record
 
 When implementation starts, set this plan to `active` and create one `in-progress` job record at `docs/plans/jobs/YYYY-MM-DD-terminal-color-themes.md` using the implementation start date in UTC. Link the job from this plan and link back to this plan from the job. Use that record for all phases.
+
+[Terminal color themes job record](jobs/2026-12-10-terminal-color-themes.md)
 
 - Capture the starting commit and current CLI behavior, then record actual file-level edits, design decisions, and any changes in scope.
 - Write Git SHAs in short form. Use `git rev-parse --short` for individual commits and abbreviate both endpoints of reviewed ranges, for example `9a414c8..a1b2c3d`.

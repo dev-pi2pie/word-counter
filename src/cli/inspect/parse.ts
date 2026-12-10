@@ -1,5 +1,6 @@
 import type { DetectorInspectView } from "../../detector/inspect-types";
 import type { DetectorContentGateMode } from "../../detector";
+import { readColorOption, type ColorOptions } from "../color/options";
 import type { PathMode } from "../types";
 import type {
   InspectDetectorMode,
@@ -83,6 +84,7 @@ export function validateInspectInvocation(argv: string[]): ValidInspectInvocatio
   const excludeExt: string[] = [];
   let regex: string | undefined;
   const textTokens: string[] = [];
+  const color: ColorOptions = {};
   const sources = {
     detector: false,
     contentGate: false,
@@ -202,7 +204,8 @@ export function validateInspectInvocation(argv: string[]): ValidInspectInvocatio
     return null;
   };
 
-  for (const token of tokens) {
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index]!;
     if (token === "-h" || token === "--help") {
       return { ok: true, help: true };
     }
@@ -223,6 +226,16 @@ export function validateInspectInvocation(argv: string[]): ValidInspectInvocatio
 
     if (token === "--") {
       positionalMode = true;
+      continue;
+    }
+
+    const colorOption = readColorOption(tokens, index);
+    if (colorOption) {
+      if ("error" in colorOption) {
+        return { ok: false, message: colorOption.error };
+      }
+      Object.assign(color, colorOption.options);
+      index += colorOption.consumed - 1;
       continue;
     }
 
@@ -386,6 +399,7 @@ export function validateInspectInvocation(argv: string[]): ValidInspectInvocatio
 
   return {
     ok: true,
+    color,
     detector,
     contentGateMode,
     view,

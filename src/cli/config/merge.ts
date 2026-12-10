@@ -52,6 +52,7 @@ export function mergeWordCounterConfig(
   return {
     ...base,
     ...override,
+    ...(base.color || override.color ? { color: mergeSection(base.color, override.color) } : {}),
     ...(base.inspect || override.inspect
       ? {
           inspect: mergeSection(base.inspect, override.inspect),

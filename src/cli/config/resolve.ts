@@ -47,3 +47,15 @@ export async function resolveWordCounterConfig(
     notes,
   };
 }
+
+export async function resolveDisplayConfig(options: DiscoverConfigOptions): Promise<{
+  color?: WordCounterConfig["color"];
+  warning?: string;
+}> {
+  try {
+    const { config } = await resolveWordCounterConfig(options);
+    return { color: config.color };
+  } catch (error) {
+    return { warning: error instanceof Error ? error.message : String(error) };
+  }
+}
