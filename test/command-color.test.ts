@@ -38,8 +38,8 @@ async function fixture() {
     writeUserConfig(contents: string) {
       return writeFile(join(user, configName), contents);
     },
-    writeProjectConfig(contents: string) {
-      return writeFile(join(cwd, configName), contents);
+    writeProjectConfig(contents: string, format = "json") {
+      return writeFile(join(cwd, `wc-intl-seg.config.${format}`), contents);
     },
   };
 }
@@ -54,6 +54,18 @@ describe("CLI color settings", () => {
     expect(run(["--version"]).stdout).toContain(darkAccent);
     expect(run(["--version", "--color-theme=light"]).stdout).toContain(lightAccent);
     expect(run(["--color-theme", "light", "-v"]).stdout).toContain(lightAccent);
+    expect(run(["--version", "--", "--no-color"]).stdout).toContain(darkAccent);
+    const literal = run(["--format", "json", "--", "--version"]);
+    expect(literal.status).toBe(0);
+    expect(JSON.parse(literal.stdout).total).toBe(1);
+    for (const args of [
+      ["--version", "--color-theme"],
+      ["--version", "--unknown"],
+    ]) {
+      const invalid = run(args);
+      expect(invalid.status).toBe(1);
+      expect(invalid.stdout).toBe("");
+    }
   });
 
   test("suppression wins over forcing and project theme alone preserves user opt-out", async () => {
@@ -81,11 +93,34 @@ describe("CLI color settings", () => {
     const literal = run(["inspect", "--", "--no-color"]);
     expect(literal.status).toBe(0);
     expect(literal.stdout).toContain("--no-color");
+    expect(run(["--no-color", "doctor", "hello"]).stdout).toContain("Total words: 2");
+    expect(run(["doctor", "--no-color", "hello"]).stdout).toContain("Total words: 2");
     for (const args of [["--version"], ["inspect", "hello"], ["doctor"]]) {
       const invalid = run([...args, "--color-theme=auto"]);
       expect(invalid.status).toBe(1);
       expect(invalid.stderr).toContain("--color-theme");
     }
+  });
+
+  test("Doctor and inspect render settings on the correct output stream", async () => {
+    const { run, writeUserConfig, writeProjectConfig } = await fixture();
+    await writeUserConfig('{"color":{"theme":"light"}}');
+    await writeProjectConfig("{}");
+    await writeProjectConfig("{}", "jsonc");
+    expect(run(["doctor"]).stdout).toContain("\x1b[38;2;");
+    expect(run(["inspect", "hello"]).stderr).toContain("\x1b[38;2;128;84;0m");
+
+    await writeProjectConfig('{"color":{"theme":"dark"}}', "jsonc");
+    expect(run(["doctor"]).stdout).not.toContain("\x1b[38;2;");
+    expect(run(["inspect", "hello"]).stderr).toContain("\x1b[33m");
+    expect(run(["doctor", "--color-theme=light"]).stdout).toContain("\x1b[38;2;");
+    expect(run(["--color-theme=light", "inspect", "hello"]).stderr).toContain(
+      "\x1b[38;2;128;84;0m",
+    );
+    expect(run(["doctor", "--no-color"]).stdout).not.toContain(ansi);
+    expect(run(["inspect", "--no-color", "hello"]).stderr).not.toContain(ansi);
+    expect(run(["doctor"], { NO_COLOR: "1" }).stdout).not.toContain(ansi);
+    expect(run(["inspect", "hello"], { NO_COLOR: "1" }).stderr).not.toContain(ansi);
   });
 
   test("malformed config keeps version and Doctor available while count and inspect fail", async () => {
@@ -99,6 +134,7 @@ describe("CLI color settings", () => {
     expect(version.stdout).toContain(darkAccent);
     expect(version.stderr).toBe("");
     expect(run(["--version", "--color-theme=light"]).stdout).toContain(lightAccent);
+    expect(run(["--version", "--no-color"]).stdout).not.toContain(ansi);
 
     const doctor = run(doctorArgs);
     expect(doctor.status).toBe(baseline.status);
@@ -106,6 +142,8 @@ describe("CLI color settings", () => {
     expect(doctor.stderr.split("\n").filter(Boolean)).toHaveLength(1);
     expect(doctor.stderr).toContain("color.theme");
     expect(doctor.stderr).not.toContain(ansi);
+    expect(run(["doctor", "--color-theme=light"]).stdout).toContain("\x1b[38;2;");
+    expect(run(["doctor", "--color-theme=light", "--no-color"]).stdout).not.toContain(ansi);
 
     for (const args of [["hello"], ["inspect", "hello"]]) {
       const invalid = run(args);

@@ -167,12 +167,19 @@ export function isExplicitDoctorInvocation(argv: string[]): boolean {
     return false;
   }
 
-  const trailingTokens = argv.slice(3);
-  if (trailingTokens.length === 0) {
-    return true;
+  let hasPositionalInput = false;
+  for (let index = 3; index < argv.length; index++) {
+    const color = readColorOption(argv, index);
+    if (color && "consumed" in color) {
+      index += color.consumed - 1;
+      continue;
+    }
+    if (argv[index]?.startsWith("-")) {
+      return true;
+    }
+    hasPositionalInput = true;
   }
-
-  return trailingTokens.some((token) => token === "--" || token.startsWith("-"));
+  return !hasPositionalInput;
 }
 
 function printDoctorHelp(): void {
