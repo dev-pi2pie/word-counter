@@ -2,6 +2,7 @@ import { applyConfigToInspectInvocation, resolveWordCounterConfig } from "../con
 import { resolveColorSettings } from "../color/options";
 import { createCliStyles, type CliStyles } from "../color/styles";
 import { resolveDisplayConfig } from "../config/resolve";
+import { writeStderrLine } from "../output/stderr";
 import { runInspectBatch } from "./batch";
 import { printInspectHelp } from "./help";
 import { loadInspectBatchInputs, loadSingleInspectInput, selectInspectText } from "./input";
@@ -16,7 +17,7 @@ export function isExplicitInspectInvocation(argv: string[]): boolean {
 function emitConfigNotes(notes: string[], styles: CliStyles): void {
   for (const note of notes) {
     const warningLine = note.startsWith("Warning:") ? note : `Warning: ${note}`;
-    process.stderr.write(`${styles.warning(warningLine)}\n`);
+    writeStderrLine(styles.warning(warningLine));
   }
 }
 
@@ -38,7 +39,7 @@ function shouldEmitEngineContentGateInfo(validated: {
 function emitEngineContentGateInfo(styles: CliStyles): void {
   const message =
     "Info: `--content-gate` does not affect `inspect --view engine`; engine view shows raw detector output. Use `--view pipeline` to inspect eligibility and content-gate restrictions.";
-  process.stderr.write(`${styles.accent(message)}\n`);
+  writeStderrLine(styles.accent(message));
 }
 
 export async function executeInspectCommand({
@@ -54,7 +55,7 @@ export async function executeInspectCommand({
       process.stderr,
       env,
     );
-    process.stderr.write(`${styles.error(`error: ${parsed.message}`)}\n`);
+    writeStderrLine(styles.error(`error: ${parsed.message}`));
     process.exitCode = 1;
     return;
   }
@@ -86,13 +87,13 @@ export async function executeInspectCommand({
     emitConfigNotes(resolvedConfig.notes, styles);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`${styles.error(`error: ${message}`)}\n`);
+    writeStderrLine(styles.error(`error: ${message}`));
     process.exitCode = 1;
     return;
   }
 
   if (validated.view === "engine" && validated.detector === "regex") {
-    process.stderr.write(`${styles.error("error: `--view engine` requires `--detector wasm`.")}\n`);
+    writeStderrLine(styles.error("error: `--view engine` requires `--detector wasm`."));
     process.exitCode = 1;
     return;
   }
@@ -144,7 +145,7 @@ export async function executeInspectCommand({
     await runInspectBatch(validated, loaded);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`${styles.error(`error: ${message}`)}\n`);
+    writeStderrLine(styles.error(`error: ${message}`));
     process.exitCode = 1;
   }
 }

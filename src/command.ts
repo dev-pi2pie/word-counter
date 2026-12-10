@@ -13,6 +13,7 @@ import {
 import { createDebugChannel } from "./cli/debug/channel";
 import { executeDoctorCommand, isExplicitDoctorInvocation } from "./cli/doctor/run";
 import { executeInspectCommand, isExplicitInspectInvocation } from "./cli/inspect/run";
+import { writeStderrLine } from "./cli/output/stderr";
 import { configureProgramOptions } from "./cli/program/options";
 import { getFormattedVersionLabel } from "./cli/program/version";
 import { resolveBatchJobsLimit } from "./cli/batch/jobs/limits";
@@ -33,7 +34,7 @@ import { normalizeMode } from "./wc/mode";
 function emitConfigNotes(notes: string[], styles: CliStyles): void {
   for (const note of notes) {
     const warningLine = note.startsWith("Warning:") ? note : `Warning: ${note}`;
-    process.stderr.write(`${styles.warning(warningLine)}\n`);
+    writeStderrLine(styles.warning(warningLine));
   }
 }
 
@@ -237,7 +238,7 @@ export async function runCli(
           return;
         }
         if (message === WASM_DETECTOR_RUNTIME_UNAVAILABLE_MESSAGE) {
-          process.stderr.write(`${styles.error(message)}\n`);
+          writeStderrLine(styles.error(message));
           process.exitCode = 1;
           return;
         }

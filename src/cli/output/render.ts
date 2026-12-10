@@ -5,6 +5,7 @@ import type { NonWordCollection, WordCounterMode, WordCounterResult } from "../.
 import { formatTotalOfParts, type TotalOfOverride } from "../total-of";
 import type { BatchSkip, BatchSummary } from "../types";
 import type { CliStyles } from "../color/styles";
+import { writeStderrLine } from "./stderr";
 
 type CountUnit = "word" | "character";
 
@@ -240,9 +241,9 @@ export function reportSkipped(styles: CliStyles, skipped: BatchSkip[]): void {
     return;
   }
 
-  process.stderr.write(`${styles.warning(`Skipped ${skipped.length} path(s):`)}\n`);
+  writeStderrLine(styles.warning(`Skipped ${skipped.length} path(s):`));
   for (const item of skipped) {
-    process.stderr.write(`${styles.warning(`- ${toDisplayPath(item.path)} (${item.reason})`)}\n`);
+    writeStderrLine(styles.warning(`- ${toDisplayPath(item.path)} (${item.reason})`));
   }
 }
 

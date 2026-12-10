@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { createCliHarness } from "./support/cli-harness";
 import { resolveColorSettings } from "../src/cli/color/options";
@@ -30,6 +32,8 @@ async function fixture() {
   delete env.NO_COLOR;
   const configName = "wc-intl-seg.config.json";
   return {
+    cwd,
+    env,
     loadConfig: () => resolveWordCounterConfig({ cwd, env }),
     run(args: string[], overrides: NodeJS.ProcessEnv = {}) {
       const result = spawnSync(process.execPath, [bin, ...args], {
@@ -111,6 +115,49 @@ describe("CLI color settings", () => {
     expect(output.stderr).not.toContain(ansi);
   });
 
+  test("keeps a successful Node count when the debug reader closes early", async () => {
+    const { cwd, env } = await fixture();
+    const build = await Bun.build({
+      entrypoints: [bin],
+      outdir: cwd,
+      naming: "[name].mjs",
+      target: "node",
+    });
+    expect(build.success).toBe(true);
+
+    const child = spawn("node", [join(cwd, "bin.mjs"), "--no-color", "--debug", "--format=raw"], {
+      cwd,
+      env: { ...env, NODE_OPTIONS: undefined, NODE_NO_WARNINGS: "1" },
+      stdio: ["pipe", "pipe", "pipe"],
+      timeout: 4000,
+    });
+    let stdout = "";
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
+    const lines = createInterface({ input: child.stderr });
+
+    try {
+      const [[status, signal], firstLine] = await Promise.all([
+        once(child, "close"),
+        (async () => {
+          const first = await lines[Symbol.asyncIterator]().next();
+          const stderrClosed = once(child.stderr, "close");
+          child.stderr.destroy();
+          await stderrClosed;
+          child.stdin.end("hello world");
+          return first.value;
+        })(),
+      ]);
+      expect(firstLine).toStartWith("[debug] ");
+      expect(firstLine).not.toContain(ansi);
+      expect(stdout).toBe("2\n");
+      expect(signal).toBeNull();
+      expect(status).toBe(0);
+    } finally {
+      lines.close();
+      child.kill();
+    }
+  });
+
   test("accepts options before and after subcommands and preserves literal arguments", async () => {
     const { run } = await fixture();
     for (const args of [
@@ -179,7 +226,9 @@ describe("CLI color settings", () => {
 
     await writeProjectConfig('{"color":{"enabled":false}}');
     for (const command of ["inspect", "doctor"]) {
-      expect(run([command, "--color-theme=light", "--format=raw"]).stderr).toStartWith("error: ");
+      const stderr = run([command, "--color-theme=light", "--format=raw"]).stderr;
+      expect(stderr).toStartWith("error: ");
+      expect(stderr).not.toContain(ansi);
     }
   });
 

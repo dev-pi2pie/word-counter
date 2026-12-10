@@ -2,6 +2,7 @@ import { readColorOption, resolveColorSettings, type ColorOptions } from "../col
 import { createCliStyles } from "../color/styles";
 import { resolveDisplayConfig } from "../config/resolve";
 import type { DiscoverConfigOptions } from "../config/types";
+import { writeStderrLine } from "../output/stderr";
 import { createDoctorReport } from "./checks";
 import { renderDoctorReport } from "./render";
 import type { DoctorOutputFormat, DoctorRuntimeOverrides } from "./types";
@@ -189,7 +190,7 @@ export async function executeDoctorCommand({
       process.stderr,
       env,
     );
-    process.stderr.write(`${styles.error(`error: ${validated.message}`)}\n`);
+    writeStderrLine(styles.error(`error: ${validated.message}`));
     process.exitCode = 1;
     return;
   }
@@ -202,7 +203,7 @@ export async function executeDoctorCommand({
 
   const { color, warning } = await resolveDisplayConfig(config);
   if (warning) {
-    process.stderr.write(`Warning: ${warning}\n`);
+    writeStderrLine(`Warning: ${warning}`);
   }
   const env = config.env ?? process.env;
   const settings = resolveColorSettings(color, validated.color, env);

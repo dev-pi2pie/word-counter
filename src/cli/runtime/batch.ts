@@ -18,6 +18,7 @@ import {
   reportSkipped,
 } from "../output/render";
 import { normalizeBatchSummaryBase } from "../output/normalize-base";
+import { writeStderrLine } from "../output/stderr";
 import { buildDirectoryExtensionFilter } from "../path/filter";
 import { createBatchProgressReporter } from "../progress/reporter";
 import { resolveTotalOfOverride, type TotalOfOverride } from "../total-of";
@@ -54,7 +55,7 @@ export async function executeBatchCount({
       return;
     }
     const warningLine = message.startsWith("Warning:") ? message : `Warning: ${message}`;
-    process.stderr.write(`${stderrStyles.warning(warningLine)}\n`);
+    writeStderrLine(stderrStyles.warning(warningLine));
   };
 
   const batchOptions: BatchOptions = {
