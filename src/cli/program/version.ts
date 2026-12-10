@@ -89,5 +89,5 @@ export function resolvePackageVersion(options: ResolvePackageVersionOptions = {}
 export function getFormattedVersionLabel(): string {
   const version = resolvePackageVersion();
 
-  return pc.bgBlack(pc.bold(pc.italic(` word-counter ${pc.cyanBright(`ver.${version}`)} `)));
+  return pc.bold(pc.italic(` word-counter ${pc.blue(`ver.${version}`)} `));
 }
